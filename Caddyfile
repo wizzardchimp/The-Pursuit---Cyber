@@ -5,7 +5,7 @@
 
 	route {
 		# Never serve facilitator material or build leftovers, even if a copy ends up in the image
-		@private path /Facilitator-Guide* /Master* /.git* /.netlify* /Dockerfile /Caddyfile /_headers /_redirects
+		@private path /dashboard* /Facilitator-Guide* /Master* /.git* /.netlify* /Dockerfile /Caddyfile /_headers /_redirects
 		respond @private 404
 
 		# Pages, styles and scripts always revalidate so phones pick up changes straight away

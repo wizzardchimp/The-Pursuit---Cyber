@@ -130,7 +130,7 @@
 
     <section class="hero">
         <div class="hi">Hey, cybercrimepays</div>
-        <div class="hero-label">Total revenue</div>
+        <div class="hero-label">CashGrab balance</div>
         <h2 class="amount"><span id="revAmount">£0</span></h2>
         <div class="chips">
             <span class="chip up">▲ 12% this week</span>
@@ -158,7 +158,7 @@
             <div class="stats">
                 <div class="stat"><b>6</b><span>Listings</span></div>
                 <div class="stat"><b>2</b><span>Sold</span></div>
-                <div class="stat"><b>£1,847</b><span>Revenue</span></div>
+                <div class="stat"><b>£3,290</b><span>Revenue</span></div>
             </div>
             <div class="bar"><i style="width:33%"></i></div>
         </a>
@@ -170,11 +170,11 @@
                 <i class="fas fa-chevron-right chev"></i>
             </div>
             <div class="stats">
-                <div class="stat"><b>£25k</b><span>Portfolio</span></div>
-                <div class="stat"><b>5</b><span>Deposits</span></div>
-                <div class="stat"><b>+55%</b><span>Avg return</span></div>
+                <div class="stat"><b>£23.1k</b><span>Held</span></div>
+                <div class="stat"><b>37</b><span>Deposits</span></div>
+                <div class="stat"><b>+59%</b><span>Avg return</span></div>
             </div>
-            <div class="bar"><i style="width:55%"></i></div>
+            <div class="bar"><i style="width:59%"></i></div>
         </a>
 
         <a href="mymessage.html" class="card c-blue">
@@ -200,9 +200,20 @@
             <div class="stats">
                 <div class="stat"><b>30</b><span>Listings</span></div>
                 <div class="stat"><b>24</b><span>Available</span></div>
-                <div class="stat"><b>£4,870</b><span>Value</span></div>
+                <div class="stat"><b>£5,231</b><span>Value</span></div>
             </div>
             <div class="bar"><i style="width:80%"></i></div>
+        </a>
+    </div>
+
+    <div class="sec">Server</div>
+    <div class="grid">
+        <a href="cashgrab-admin.html" class="card c-grey">
+            <div class="card-head">
+                <div class="ci"><i class="fas fa-lock"></i></div>
+                <div class="ct"><h3>Admin</h3><p>Verification required</p></div>
+                <i class="fas fa-chevron-right chev"></i>
+            </div>
         </a>
     </div>
 
@@ -238,7 +249,7 @@
 
 <script>
     // revenue count-up
-    (function(){ var el=document.getElementById('revAmount'),end=6717,t0=null; function f(t){ if(!t0)t0=t; var k=Math.min((t-t0)/1300,1),v=Math.round(end*(1-Math.pow(1-k,3))); el.textContent='£'+v.toLocaleString('en-GB'); if(k<1)requestAnimationFrame(f);} requestAnimationFrame(f); })();
+    (function(){ var el=document.getElementById('revAmount'),end=29255,t0=null; function f(t){ if(!t0)t0=t; var k=Math.min((t-t0)/1300,1),v=Math.round(end*(1-Math.pow(1-k,3))); el.textContent='£'+v.toLocaleString('en-GB'); if(k<1)requestAnimationFrame(f);} requestAnimationFrame(f); })();
     // live activity feed: new events appear every few seconds
     (function(){
         var POOL=[
@@ -267,7 +278,7 @@
         },6000);
     })();
 </script>
-    <script src="/js/hints.js?v=20261119b" defer></script>
-    <script src="/js/backbar.js?v=20261118f" defer></script>
+    <script src="/js/hints.js?v=20261201a" defer></script>
+    <script src="/js/backbar.js?v=20261201a" defer></script>
 </body>
 </html>

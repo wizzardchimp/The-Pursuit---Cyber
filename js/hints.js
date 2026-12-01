@@ -50,22 +50,46 @@
       "\"Forgot password\" is a dead end. Ignore it."
     ]},
     cghub: { title: 'CashGrab Hub', hints: [
-      "The final-code page in the canvas bag asks three questions about this hub.",
-      "You need: who has the lowest returns on crypto, how many ticket listings are still LIVE, and the last three digits of the bank account in the messages.",
-      "Put the answers together with no spaces: a name, then a number, then three digits.",
-      "Type the finished code into the submission portal on the main screen."
+      "Your goal is to shut CashGrab down. Explore every part of the hub, then look at Server.",
+      "Open the canvas bag. The code is in Marcus's Notes.",
+      "Admin asks about the card that pays for CashGrab. Put the torn receipts back together."
+    ]},
+    admin0: { title: 'Admin verification', hints: [
+      "Look at who paid for each receipt.",
+      "One receipt is for lunch. The other is for the CashGrab server.",
+      "Compare the card number on the server receipt with the two cards. Enter the name and last four digits from the matching card."
+    ]},
+    admin1: { title: 'Trace the money', hints: [
+      "Each amount is somewhere inside CashGrab. Visit tickets, crypto, messages and the database.",
+      "Look for money actually taken or held, not what listings are worth.",
+      "Use: ticket Revenue, crypto Held From Investors, the amount David sent, and database Earned From Sales."
+    ]},
+    admin2: { title: 'Protect the victims', hints: [
+      "Count only tickets still marked Listed.",
+      "Compare each investor's return, then check who appears in the messages as a Target.",
+      "Read David's messages. Think about whether someone who moves money could also have been tricked."
+    ]},
+    admin3: { title: 'Freeze the account', hints: [
+      "One message gives bank details to a victim. Check the mule conversations.",
+      "Open David's messages. You need the full sort code and account number.",
+      "The best evidence shows who was told to pay, and the story used to make them pay."
+    ]},
+    admin4: { title: 'Seize the funds', hints: [
+      "The seizure account is on the room screen.",
+      "The amount is the full CashGrab balance on the hub's main page.",
+      "Your reference is your team name. Press and hold the button until the bar fills."
     ]},
     cgtickets: { title: 'CashGrab tickets', hints: [
-      "Count only the listings that are still Listed, not the ones marked Sold.",
-      "That number is one part of the final code."
+      "Listed tickets can still be sold to a victim. Sold ones already have been.",
+      "Make a note of the money taken and how many tickets are still live."
     ]},
     cgcrypto: { title: 'CashGrab crypto', hints: [
       "Look at each investor's return percentage.",
-      "You need the name of the investor with the LOWEST return."
+      "Note who has the lowest return, and how much money is held from investors."
     ]},
     cgmessages: { title: 'CashGrab messages', hints: [
       "Look for a message that gives out bank details: a sort code and an account number.",
-      "You need only the last three digits of the account number."
+      "Note the whole sort code and account number, and who was asked to pay."
     ]},
     sidearea: { title: 'AutoStore', hints: [
       "Not every section holds a puzzle. Which parts of the app haven't you opened yet?",
@@ -76,6 +100,9 @@
   /* ── WHICH STAGE AM I ON? ─────────────────────────────────── */
   function stageKey() {
     var p = location.pathname.toLowerCase().replace(/\.html$/, '');
+    if (/cashgrab-admin$/.test(p)) {
+      try { var c = JSON.parse(localStorage.getItem('pursuit-case-v1')) || {}; return c.step >= 5 ? null : 'admin' + (c.step || 0); } catch (e) { return 'admin0'; }
+    }
     if (/as_login$/.test(p)) return 'login';
     if (/as_home$/.test(p)) return 'home';
     if (/as_mail$/.test(p)) return 'mail';
@@ -161,7 +188,7 @@
   }
   function open() {
     // Work out the stage again now: the Personal Drive unlocks without reloading the page
-    key = stageKey() || key; stage = STAGES[key];
+    key = stageKey() || key; stage = STAGES[key] || stage;
     data = load(); confirming = false; render(); bg.classList.add('show'); void sheet.offsetWidth; sheet.classList.add('show');
   }
   function close() { confirming = false; clearTimeout(confirmTimer); sheet.classList.remove('show'); bg.classList.remove('show'); }

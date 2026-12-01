@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#08130f">
+<link rel="preload" href="/fonts/exo-2-300.woff2?v=20261118c" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/fonts/fonts.css?v=20261118c">
+<link rel="stylesheet" href="/css/base.css?v=20261119a">
+<title>CashGrab Admin</title>
+<link rel="icon" type="image/svg+xml" href="/CashHub/favicon.svg?v=20261118c">
+<style>
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{background:#08130f}
+body{font-family:'Exo 2',-apple-system,sans-serif;background:#08130f;color:#eaf6f0;min-height:100vh;padding:max(16px,env(safe-area-inset-top)) 16px 110px;line-height:1.5}
+.shell{max-width:520px;margin:0 auto}
+.bar{display:flex;justify-content:space-between;align-items:center;gap:10px;padding-bottom:14px;border-bottom:1px solid rgba(255,255,255,.1);margin-bottom:18px}
+.bar h1{font-size:19px;font-weight:800}
+.bar span{font-size:12px;font-weight:700;color:#46f0a0;border:1px solid rgba(70,240,160,.4);border-radius:20px;padding:5px 11px;white-space:nowrap}
+h2{font-size:25px;font-weight:800;letter-spacing:-.01em;margin-bottom:6px;line-height:1.2}
+.intro{font-size:17px;color:#b9d2c6;margin-bottom:18px}
+.small{font-size:13.5px;color:#8fab9e;margin:-6px 0 14px}
+.sim{font-size:13.5px;color:#ffd479;border:1px solid rgba(255,180,32,.4);border-radius:12px;padding:10px 12px;margin-bottom:18px}
+.steps{display:grid;grid-template-columns:repeat(5,1fr);gap:5px;list-style:none;margin-bottom:20px}
+.steps li{font-size:11.5px;text-align:center;color:#6f8c7f;border-top:4px solid #1d3329;padding-top:6px}
+.steps li.ok{color:#46f0a0;border-color:#12b76a}
+.steps li.now{color:#fff;font-weight:700;border-color:#fff}
+.f{display:block;margin-bottom:14px}
+.f span,legend{display:block;font-size:15px;font-weight:600;margin-bottom:6px}
+.f input,.f select{width:100%;font:500 17px 'Exo 2',-apple-system,sans-serif;color:#fff;background:#10221a;border:1px solid #2c4a3c;border-radius:12px;padding:14px;min-height:52px}
+.f select{-webkit-appearance:none;appearance:none;background-image:linear-gradient(45deg,transparent 50%,#8fab9e 50%),linear-gradient(135deg,#8fab9e 50%,transparent 50%);background-position:calc(100% - 20px) 23px,calc(100% - 14px) 23px;background-size:6px 6px;background-repeat:no-repeat;padding-right:38px;text-overflow:ellipsis}
+.f input:focus,.f select:focus{outline:2px solid #46f0a0;border-color:transparent}
+.f input::placeholder{color:#577567}
+fieldset{border:0;margin-bottom:6px}
+.tick{display:flex;gap:12px;align-items:flex-start;background:#10221a;border:1px solid #2c4a3c;border-radius:12px;padding:13px;margin-bottom:8px;font-size:15.5px;cursor:pointer}
+.tick input{width:22px;height:22px;flex-shrink:0;accent-color:#12b76a;margin-top:1px}
+.go,.alt{display:block;width:100%;font:800 17px 'Exo 2',-apple-system,sans-serif;border-radius:14px;padding:16px;min-height:56px;cursor:pointer;margin-top:8px}
+.go{background:#12b76a;color:#03150c;border:0}
+.go[aria-disabled="true"]{background:#35493f;color:#c4d6cd}
+.go.danger{background:#ff5a4d;color:#1d0300}
+.alt{background:transparent;color:#eaf6f0;border:1px solid #4a6b5c;font-weight:600;font-size:15px}
+.hold{position:relative;overflow:hidden;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:none}
+.hold i{position:absolute;left:0;top:0;bottom:0;width:0;background:rgba(255,255,255,.45)}
+.hold.holding i{width:100%;transition:width 1.5s linear}
+.hold span{position:relative}
+.msg{font-size:15.5px;font-weight:600;min-height:4px;margin-bottom:4px;color:#b9d2c6}
+.msg.bad{color:#ff9d94}
+.payee{font-size:14.5px;font-weight:700;margin:-6px 0 12px}
+.payee:empty{display:none}
+.payee.good{color:#46f0a0}.payee.bad{color:#ff9d94}
+.lesson{background:#10221a;border:1px solid #2c4a3c;border-radius:18px;padding:18px;margin-bottom:12px}
+.lesson h2{font-size:20px}
+.lesson p{font-size:16.5px;color:#cfe3d9}
+.tickmark,.shield{width:52px;height:52px;border-radius:50%;background:#12b76a;color:#03150c;display:flex;align-items:center;justify-content:center;font-size:28px;font-weight:800;margin-bottom:12px}
+.balance{text-align:center;background:#10221a;border-radius:18px;padding:18px;margin:6px 0 14px}
+.balance small{display:block;color:#8fab9e;font-size:13px}
+.amount{font-size:46px;font-weight:800;font-variant-numeric:tabular-nums}
+.warn{border:2px solid #ffb420;border-radius:16px;padding:14px;margin:0 0 12px}
+.warn b{color:#ffb420;font-size:17px}
+.warn p{font-size:16.5px}
+.code{background:#fff;color:#08130f;border-radius:16px;padding:14px;text-align:center;margin-bottom:12px}
+.code small{display:block;font-size:12.5px;color:#4d6a5c}
+.code b{display:block;font-size:24px;margin-bottom:6px;overflow-wrap:anywhere}
+.code b.mono{font:800 32px ui-monospace,Menlo,monospace;letter-spacing:.06em}
+.over{text-align:center;padding:10px 0 16px}
+.over .shield{margin:0 auto 12px;width:76px;height:76px;font-size:40px}
+.over h2{font-size:31px;text-transform:uppercase;color:#7fd0ff}
+.over p{font-size:17px;color:#c9def0}
+.services{list-style:none;margin-bottom:14px}
+.services li{display:flex;justify-content:space-between;gap:10px;background:#0f2233;border-radius:12px;padding:13px 14px;margin-bottom:7px;opacity:0;animation:in .4s ease forwards}
+.services b{color:#ff7d72}
+@keyframes in{from{opacity:0;transform:translateX(-12px)}to{opacity:1;transform:none}}
+.result{display:grid;grid-template-columns:2fr 1fr 1fr;gap:8px;margin-bottom:14px;text-align:center}
+.result div{background:#0f2233;border-radius:12px;padding:12px 6px;min-width:0}
+.result b{display:block;font-size:19px;overflow-wrap:anywhere}
+.result small{display:block;font-size:11.5px;color:#93b2c9}
+html:has(body.takedown),body.takedown{background:#06121e}
+body.takedown .bar,body.takedown #pBack,body.takedown #pHintBtn{display:none}
+body.takedown{padding-bottom:30px !important}
+@media (prefers-reduced-motion:reduce){.services li{animation:none;opacity:1}}
+</style>
+</head>
+<body>
+<div class="shell">
+    <div class="bar"><h1>CashGrab Admin</h1><span>Training exercise</span></div>
+    <main id="caseRoot"></main>
+</div>
+<script src="/js/casefile.js?v=20261201a"></script>
+<script src="/js/hints.js?v=20261201a" defer></script>
+<script src="/js/backbar.js?v=20261201a" defer></script>
+</body>
+</html>

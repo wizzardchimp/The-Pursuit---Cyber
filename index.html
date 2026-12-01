@@ -421,7 +421,7 @@
         ];
 
         function startLoader() {
-            try { localStorage.removeItem('pursuit-hints-v1'); } catch (e) {}
+            try { localStorage.removeItem('pursuit-hints-v1'); localStorage.removeItem('pursuit-case-v1'); } catch (e) {}
             const fill    = document.getElementById('progressFill');
             const track   = document.getElementById('progressTrack');
             const pct     = document.getElementById('pctLabel');

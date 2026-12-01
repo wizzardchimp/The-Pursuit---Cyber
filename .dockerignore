@@ -3,6 +3,7 @@
 .DS_Store
 **/.DS_Store
 node_modules
+dashboard
 *.pdf
 *.zip
 *.md

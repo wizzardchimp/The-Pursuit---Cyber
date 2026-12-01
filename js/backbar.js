@@ -7,7 +7,7 @@
   var p = location.pathname.toLowerCase().replace(/\.html$/, '');
   var label, href, home = false;
   if (/\/cashgrab$/.test(p)) { label = 'Back to Home'; href = 'cashgrab-login.html'; }
-  else if (/\/(cashgrab-tickets|cashgrab-crypto|cashgrab-database|cashgrab-qr|mymessage)$/.test(p)) { label = 'CashGrab Home'; href = 'cashgrab.html'; home = true; }
+  else if (/\/(cashgrab-tickets|cashgrab-crypto|cashgrab-database|cashgrab-qr|cashgrab-admin|mymessage)$/.test(p)) { label = 'CashGrab Home'; href = 'cashgrab.html'; home = true; }
   else if (/\/forgotlogin$/.test(p)) { label = 'Back to Login'; href = 'cashgrab-login.html'; }
   else if (/\/cashgrab-login$/.test(p)) { label = 'Back to Personal Drive'; href = '../autostore/as_drive.html'; }
   else return;

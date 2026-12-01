@@ -461,21 +461,21 @@
     <div class="container">
         <div class="summary-section">
             <div class="summary-card">
-                <div class="summary-label">This Month's Gross</div>
-                <div class="summary-value">£2,109</div>
+                <div class="summary-label">Investors</div>
+                <div class="summary-value">5</div>
             </div>
             <div class="summary-card highlight">
-                <div class="summary-label">All-Time Profit</div>
-                <div class="summary-value">£25,376</div>
+                <div class="summary-label">Held From Investors</div>
+                <div class="summary-value">£23,100</div>
             </div>
             <div class="summary-card">
                 <div class="summary-label">Number of Deposits</div>
-                <div class="summary-value">47</div>
+                <div class="summary-value">37</div>
             </div>
         </div>
 
         <div class="chart-section">
-            <div class="chart-title">Investment Growth (2024)</div>
+            <div class="chart-title">Money Held (2026)</div>
             <div class="chart-container">
                 <canvas id="investmentChart"></canvas>
             </div>
@@ -505,7 +505,7 @@
             <div class="investor-card" data-index="1" data-name="Sarah" data-invested="£2,800" data-deposits="5">
                 <div class="investor-header">
                     <div class="investor-name">Sarah</div>
-                    <div class="investor-return">+35.0%</div>
+                    <div class="investor-return">+47.1%</div>
                     <button class="dump-btn" onclick="openDumpModal(1)"><i class="fas fa-trash-alt"></i> Dump</button>
                 </div>
                 <div class="investor-details">
@@ -620,8 +620,8 @@
             { month: 'Feb', value: 4500 },
             { month: 'Mar', value: 8000 },
             { month: 'Apr', value: 13000 },
-            { month: 'May', value: 19000 },
-            { month: 'Jun', value: 25000 }
+            { month: 'May', value: 18500 },
+            { month: 'Jun', value: 23100 }
         ];
 
         let animationProgress = 0;
@@ -793,7 +793,7 @@
             if (e.target === this) closeDumpModal();
         });
     </script>
-    <script src="/js/hints.js?v=20261119b" defer></script>
-    <script src="/js/backbar.js?v=20261118f" defer></script>
+    <script src="/js/hints.js?v=20261201a" defer></script>
+    <script src="/js/backbar.js?v=20261201a" defer></script>
 </body>
 </html>
