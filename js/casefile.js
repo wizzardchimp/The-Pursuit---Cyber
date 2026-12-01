@@ -5,8 +5,8 @@
 
   /* ── SETTINGS ─────────────────────────────────────────────── */
   var CONFIG = {
-    // Address of the leaderboard service. Set LIVE_SERVICE when it has been created on Railway.
-    LIVE_SERVICE: '',
+    // Address of the dashboard service on Railway (see dashboard/README.md).
+    LIVE_SERVICE: 'https://pursuit-dashboard.up.railway.app',
     CARD_NAME: ['maddox', 'mmaddox', 'mrmmaddox', 'mrmaddox'],   // spaces, dots and capitals are ignored
     CARD_LAST4: '7306',
     BALANCE: 29255,
