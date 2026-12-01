@@ -77,6 +77,29 @@
   function money(n) { return '£' + n.toLocaleString('en-GB'); }
   function digits(v) { return String(v).replace(/\D/g, ''); }
   function letters(v) { return String(v).toLowerCase().replace(/[^a-z]/g, ''); }
+  // "£23,100", "23100" and "23,100.00" all count as the same answer
+  function number(v) { return String(v).replace(/[£,\s]/g, '').replace(/\.00$/, ''); }
+
+  /* Remember what has been typed or picked, so players can go and check the app and come back. */
+  function boxes(form) { return [].slice.call(form.querySelectorAll('input, select')); }
+  function boxKey(b) { return b.type === 'checkbox' ? b.name + ':' + b.value : b.id; }
+  function keepEntries(form) {
+    if (!state.draft) state.draft = {};
+    boxes(form).forEach(function (b) {
+      var k = boxKey(b);
+      if (Object.prototype.hasOwnProperty.call(state.draft, k)) {
+        if (b.type === 'checkbox') b.checked = state.draft[k] === true; else b.value = state.draft[k];
+      }
+    });
+    function remember(ev) {
+      var b = ev.target;
+      if (!b || !boxKey(b)) return;
+      state.draft[boxKey(b)] = b.type === 'checkbox' ? b.checked : b.value;
+      save();
+    }
+    form.addEventListener('input', remember);
+    form.addEventListener('change', remember);
+  }
 
   function field(label, id, opts) {
     opts = opts || {};
@@ -105,7 +128,6 @@
   }
 
   /* ── THE STEPS ────────────────────────────────────────────── */
-  var AMOUNTS = [['5231', '£5,231'], ['23100', '£23,100'], ['450', '£450'], ['3290', '£3,290'], ['1847', '£1,847'], ['2415', '£2,415']];
   var PEOPLE = [['stephen', 'Stephen'], ['sarah', 'Sarah'], ['david', 'David'], ['james', 'James'], ['lisa', 'Lisa']];
 
   var STEPS = [
@@ -115,22 +137,21 @@
       check: function () { return CONFIG.CARD_NAME.indexOf(letters(val('cName'))) > -1 && digits(val('cLast')) === CONFIG.CARD_LAST4; }
     },
     {
-      key: 'trace', title: 'Trace the money', intro: 'You are in. The CashGrab balance came from four kinds of crime. Use the app to find the amount from each one.', button: 'Check the money trail',
+      key: 'trace', title: 'Gather the evidence', intro: 'You are in. Search each part of CashGrab to answer these. You can go to CashGrab Home and back: your entries are saved.', button: 'Check the evidence',
       build: function () {
         return [
-          select('Ticket fraud: money taken for tickets sold', 'mTickets', AMOUNTS),
-          select('Investment scam: money still held from investors', 'mCrypto', AMOUNTS),
-          select('Money muling: payment received from a mule', 'mMule', AMOUNTS),
-          select('Stolen data: money earned from sales', 'mData', AMOUNTS)
+          field('Ticket Tout Hub: how many tickets are still for sale?', 'qTickets', { numeric: true, max: 3 }),
+          field('Crypto Cash Hub: total money taken from investors (£)', 'qInvested', { numeric: true, max: 9 }),
+          field('myMessage: how many conversations are in the message centre?', 'qMessages', { numeric: true, max: 3 }),
+          field('Details Database: price of the most expensive data set (£)', 'qData', { numeric: true, max: 9 })
         ];
       },
-      check: function () { return val('mTickets') === '3290' && val('mCrypto') === '23100' && val('mMule') === '450' && val('mData') === '2415'; }
+      check: function () { return number(val('qTickets')) === '4' && number(val('qInvested')) === '23100' && number(val('qMessages')) === '7' && number(val('qData')) === '2200'; }
     },
     {
       key: 'protect', title: 'Protect the victims', intro: 'Victims come before the money.', button: 'Send safeguarding actions',
       build: function () {
         return [
-          field('Fake tickets still live that a buyer could pay for', 'pLive', { numeric: true, max: 2 }),
           select('Investor with the lowest return, who is also being recruited', 'pRisk', PEOPLE),
           select('Your action for that person', 'pRiskDo', [
             ['dump', 'Dump their account before they notice'],
@@ -145,7 +166,7 @@
           ])
         ];
       },
-      check: function () { return digits(val('pLive')) === '4' && val('pRisk') === 'sarah' && val('pRiskDo') === 'warn' && val('pSent') === 'david' && val('pSentDo') === 'support'; }
+      check: function () { return val('pRisk') === 'sarah' && val('pRiskDo') === 'warn' && val('pSent') === 'david' && val('pSentDo') === 'support'; }
     },
     {
       key: 'freeze', title: 'Freeze the mule account', intro: 'Find the account the criminals told a victim to pay.', button: 'Request account freeze',
@@ -167,7 +188,7 @@
 
   var LESSONS = {
     verify: ['Follow the money', 'The card in a false name pays for CashGrab. Payments can link a false identity to a criminal service. A real case needs more evidence too, such as bank records.'],
-    trace: ['How CashGrab made money', 'Tickets that may never arrive. Fake investment gains, then the operator “dumps” the investor and takes the money. Victims’ payments moved through mules. Stolen logins and identities sold on. Warning signs: pressure, promises that are too good, and being asked to pay in ways that are hard to reverse.'],
+    trace: ['How CashGrab makes money', 'Tickets that may never arrive. Fake investment gains, then the operator “dumps” the investor and takes the money. Victims’ payments moved through mules. Stolen logins and identities sold on. Warning signs: pressure, promises that are too good, and being asked to pay in ways that are hard to reverse.'],
     protect: ['Getting help', 'Anyone paying a scammer should stop, contact their bank using a number they trust, and report it to Report Fraud (formerly Action Fraud). Forward scam emails to report@phishing.gov.uk and scam texts to 7726.'],
     freeze: ['Money mules', '“Receive money and send it on” job offers turn people into money mules. Mules can lose their bank account, damage their credit record and be prosecuted, even if they were tricked into it.']
   };
@@ -179,7 +200,7 @@
     window.scrollTo(0, 0);
   }
   function progress(i) {
-    var names = ['Verify', 'Trace', 'Protect', 'Freeze', 'Seize'];
+    var names = ['Verify', 'Evidence', 'Protect', 'Freeze', 'Seize'];
     return el('ol', { class: 'steps' }, names.map(function (n, j) {
       return el('li', { class: j < i ? 'ok' : (j === i ? 'now' : '') , text: n });
     }));
@@ -216,6 +237,7 @@
       state.step = i + 1; save();
       lessonScreen(i);
     });
+    keepEntries(form);
     show([
       i > 0 ? progress(i) : null,
       el('h2', { text: s.title }),
@@ -272,6 +294,12 @@
       form
     ]);
     if (state.team) document.getElementById('sTeam').value = state.team;
+    keepEntries(form);
+    var typedName = letters(val('sName'));
+    if (typedName) {
+      payee.className = 'payee ' + (typedName === CONFIG.PAYEE ? 'good' : 'bad');
+      payee.textContent = typedName === CONFIG.PAYEE ? '✓ Account name matches' : '✕ Account name does not match. Check before sending.';
+    }
 
     var nameBox = document.getElementById('sName');
     nameBox.addEventListener('input', function () { payee.textContent = ''; payee.className = 'payee'; });

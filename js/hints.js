@@ -59,14 +59,14 @@
       "One receipt is for lunch. The other is for the CashGrab server.",
       "Compare the card number on the server receipt with the two cards. Enter the name and last four digits from the matching card."
     ]},
-    admin1: { title: 'Trace the money', hints: [
-      "Each amount is somewhere inside CashGrab. Visit tickets, crypto, messages and the database.",
-      "Look for money actually taken or held, not what listings are worth.",
-      "Use: ticket Revenue, crypto Held From Investors, the amount David sent, and database Earned From Sales."
+    admin1: { title: 'Gather the evidence', hints: [
+      "Each answer is inside CashGrab. Visit tickets, crypto, messages and the database. Your entries are saved while you look.",
+      "A ticket marked Sold is no longer for sale. Each message conversation is one row. For data, check every listing, including sold ones.",
+      "Tickets: count those marked Listed. Crypto: use Held From Investors. Messages: count the conversations. Database: find the highest price in the list."
     ]},
     admin2: { title: 'Protect the victims', hints: [
-      "Count only tickets still marked Listed.",
       "Compare each investor's return, then check who appears in the messages as a Target.",
+      "Find the person who says they have already transferred money.",
       "Read David's messages. Think about whether someone who moves money could also have been tricked."
     ]},
     admin3: { title: 'Freeze the account', hints: [
