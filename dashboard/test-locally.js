@@ -1,7 +1,7 @@
 /* Runs the whole finale on this Mac so it can be tried before release.  node test-locally.js
    - Game:        shared on your Wi-Fi, so an iPhone can open it
    - Service:     shared on your Wi-Fi, protected by a new test key each run
-   - Leaderboard: this Mac only
+   - Dashboard:   the service serves the welcome page and lobbies itself
    Press Control+C to stop everything. */
 'use strict';
 const http = require('http');
@@ -12,8 +12,7 @@ const crypto = require('crypto');
 const { spawn } = require('child_process');
 
 const GAME = path.resolve(__dirname, '..');
-const BOARD = path.join(__dirname, 'public');
-const GAME_PORT = 8931, BOARD_PORT = 8932, SERVICE_PORT = 8787;   // the game expects the service on 8787
+const GAME_PORT = 8931, SERVICE_PORT = 8787;   // the game expects the service on 8787
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.jpg': 'image/jpeg',
     '.svg': 'image/svg+xml', '.woff2': 'font/woff2', '.ttf': 'font/ttf', '.mp3': 'audio/mpeg', '.mp4': 'video/mp4' };
 
@@ -53,7 +52,6 @@ process.on('SIGINT', () => stop(0));
 process.on('SIGTERM', () => stop(0));
 
 serve(GAME, GAME_PORT, '0.0.0.0');
-serve(BOARD, BOARD_PORT, '127.0.0.1');
 
 const lan = Object.values(os.networkInterfaces()).flat()
     .filter((n) => n.family === 'IPv4' && !n.internal && /^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(n.address))
@@ -63,11 +61,10 @@ setTimeout(() => console.log(`
 PURSUIT FINALE - LOCAL TEST (nothing here is live)
 
 1. Room screen (on this Mac)
-   http://127.0.0.1:${BOARD_PORT}/
-   Press Connect (or Settings):
-     Service address:  http://127.0.0.1:${SERVICE_PORT}
-     Facilitator key:  ${key}
-   Then press START GAME. The seizure account appears.
+   http://127.0.0.1:${SERVICE_PORT}/
+   Pick Lobby 1 and set a code (4 characters or more), then press START GAME.
+   A second browser window can use Lobby 2 with a different code.
+   Owner key, if you want to free a lobby: ${key}
 
 2. Players' game
    On this Mac:   http://127.0.0.1:${GAME_PORT}/

@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-    <title>Pursuit Control Center</title>
+    <title>Pursuit Control Center: Lobby</title>
     <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;600;700;800&family=Barlow:wght@300;400;500&display=swap" rel="stylesheet">
     <style>
         :root {
@@ -930,6 +930,7 @@
             background: transparent; color: var(--text-muted);
             border: 1px solid var(--border-hi); border-radius: 4px; padding: 0.4rem 0.9rem;
         }
+        a.mini-btn { text-decoration: none; display: inline-block; }
         .mini-btn:hover { color: var(--text-bright); border-color: var(--orange); }
         .setup { margin-top: 0.9rem; display: none; }
         .setup.show { display: block; }
@@ -965,7 +966,7 @@
     <div class="static-overlay" id="staticOverlay"></div>
 
     <div class="timer-bar">
-        <div class="timer-bar-brand">PURSUIT</div>
+        <div class="timer-bar-brand">PURSUIT<span id="lobbyTag"></span></div>
         <div class="timer-display" id="timerDisplay">30:00</div>
         <div class="timer-controls">
             <button class="arrow-btn" id="minusMinBtn" title="−1 minute">&#9664;</button>
@@ -993,17 +994,13 @@
                     <div class="seize-row"><span>Sort code</span><b>00-00-00</b></div>
                     <div class="seize-row"><span>Account</span><b class="big" id="seizeAccount">--------</b></div>
                     <div class="seize-foot">
-                        <span class="seize-status" id="seizeStatus" role="status">Not connected</span>
+                        <span class="seize-status" id="seizeStatus" role="status">Connecting…</span>
                         <span>
-                            <button class="mini-btn" id="setupBtn">Connect</button>
+                            <a class="mini-btn" href="/" id="lobbiesLink">Change code</a>
                             <button class="mini-btn admin-only" id="newAccountBtn">New account</button>
+                            <button class="mini-btn admin-only" id="closeLobbyBtn">Close lobby</button>
                             <button class="mini-btn" id="backupBtn">Backup code</button>
                         </span>
-                    </div>
-                    <div class="setup" id="setupPanel">
-                        <input type="url" id="serviceUrl" placeholder="Service address (https://…)" autocomplete="off">
-                        <input type="password" id="serviceKey" placeholder="Facilitator key" autocomplete="off">
-                        <button class="mini-btn" id="saveSetupBtn">Save and connect</button>
                     </div>
                 </div>
 
@@ -1023,17 +1020,17 @@
 
                 <!-- QR Code Container -->
                 <div class="qr-container">
-                    <img src="qr-panel.png" alt="QR Code" class="qr-code">
+                    <img src="/qr-panel.png" alt="QR Code" class="qr-code">
                     <span class="qr-url">pursuitcyber.up.railway.app</span>
                 </div>
             </div>
 
             <!-- Bio Popup -->
             <div class="bio-popup active" id="bioPopup">
-                <img src="Bio.png" alt="Bio" class="bio-image">
+                <img src="/Bio.png" alt="Bio" class="bio-image">
                 <div class="bio-bottom-bar">
                     <div class="bio-qr">
-                        <img src="qr-bio.png" alt="QR Code" class="bio-qr-img">
+                        <img src="/qr-bio.png" alt="QR Code" class="bio-qr-img">
                         <span class="bio-qr-url">pursuitcyber.up.railway.app</span>
                     </div>
                 </div>
@@ -1091,11 +1088,11 @@
         <p>ALL ACCESS REVOKED</p>
     </div>
 
-    <video id="winVideo" src="Win.mp4" preload="auto"></video>
+    <video id="winVideo" src="/Win.mp4" preload="auto"></video>
 
-    <audio id="backgroundMusic" src="sound.mp3" preload="auto" loop></audio>
-    <audio id="lockSound"       src="lock.mp3"  preload="auto"></audio>
-    <audio id="wellDoneSound"   src="welldone.mp3" preload="auto"></audio>
+    <audio id="backgroundMusic" src="/sound.mp3" preload="auto" loop></audio>
+    <audio id="lockSound"       src="/lock.mp3"  preload="auto"></audio>
+    <audio id="wellDoneSound"   src="/welldone.mp3" preload="auto"></audio>
 
     <script>
         /* ===========================
@@ -1104,8 +1101,10 @@
         const MASTER_CODE = 'sarah4291';
         const MAX_TEAMS = 15;
         const DEFAULT_DURATION = 1800;               // seconds
-        const STORAGE_KEY = 'pursuit-cyber-leaderboard-v2';
-        const SERVICE_KEY = 'pursuit-cyber-service-v1';   // service address + key, kept only in this browser
+        // this page is one of the two lobbies (/lobby/1 or /lobby/2); each keeps its own timer and teams
+        const LOBBY = (location.pathname.match(/\/lobby\/([12])/) || [0, 1])[1] | 0;
+        const STORAGE_KEY = 'pursuit-cyber-leaderboard-v2-lobby' + LOBBY;
+        const CODE_KEY = 'pursuit-lobby-code-' + LOBBY;   // the lobby code, kept only in this browser
         const HINT_PENALTY = 60;                          // seconds added per hint
         const WRONG_PENALTY = 30;                         // seconds added per wrong answer
 
@@ -1565,47 +1564,49 @@
         /* ===========================
            Live entries from players' phones
            =========================== */
-        const isLocal = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
-        function serviceSettings() {
-            try {
-                const s = JSON.parse(localStorage.getItem(SERVICE_KEY));
-                return s && s.url && s.key ? s : null;
-            } catch (e) { return null; }
+        function lobbyCode() { try { return localStorage.getItem(CODE_KEY) || ''; } catch (e) { return ''; } }
+        function goWelcome(why) {
+            if (why === 'code') { try { localStorage.removeItem(CODE_KEY); } catch (e) {} }
+            location.replace('/?lobby=' + LOBBY + (why ? '&why=' + why : ''));
         }
         function setStatus(text, kind) {
             const el = $('seizeStatus');
             el.textContent = text;
             el.className = 'seize-status' + (kind ? ' ' + kind : '');
         }
-        function showAccount() {
-            $('seizeAccount').textContent = state.account || '--------';
-            $('setupBtn').textContent = serviceSettings() ? 'Settings' : 'Connect';
-        }
+        function showAccount() { $('seizeAccount').textContent = state.account || '--------'; }
         async function api(path, options = {}) {
-            const cfg = serviceSettings();
-            if (!cfg) throw new Error('setup');
             const ctl = new AbortController();
             const t = setTimeout(() => ctl.abort(), 7000);
             try {
-                const r = await fetch(cfg.url.replace(/\/+$/, '') + path, {
+                const r = await fetch('/api/lobbies/' + LOBBY + path, {
                     ...options, signal: ctl.signal,
-                    headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + cfg.key }
+                    headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + lobbyCode() }
                 });
-                if (r.status === 401) throw new Error('key');
-                if (!r.ok) throw new Error('http ' + r.status);
-                return await r.json();
+                const body = await r.json().catch(() => ({}));
+                if (!r.ok) throw new Error(body.error || ('http ' + r.status));
+                return body;
             } finally { clearTimeout(t); }
         }
         function showError(e) {
-            setStatus(e.message === 'key' ? '● Key rejected: check settings' : '● Offline: retrying', 'bad');
+            if (e.message === 'code') return goWelcome('code');
+            if (e.message === 'slow') return setStatus('● Too many tries: wait a minute', 'bad');
+            setStatus('● Offline: retrying', 'bad');
         }
 
         let sessionBusy = false;
-        async function openSession(restore) {
-            if (sessionBusy || !serviceSettings()) return;
+        async function connectLobby() {
+            if (sessionBusy) return;
             sessionBusy = true;
             try {
-                const data = await api('/api/session', { method: 'POST', body: JSON.stringify(restore ? { restore } : {}) });
+                let data;
+                try {
+                    data = await api('/join', { method: 'POST', body: JSON.stringify({ code: lobbyCode() }) });
+                } catch (e) {
+                    if (e.message !== 'empty') throw e;
+                    // the service restarted and forgot this lobby: open it again with the same code and account number
+                    data = await api('/create', { method: 'POST', body: JSON.stringify({ code: lobbyCode(), restore: state.account }) });
+                }
                 if (data.account !== state.account) state.seen = [];
                 state.account = data.account;
                 save();
@@ -1617,18 +1618,22 @@
 
         let polling = false;
         async function poll() {
-            if (polling || sessionBusy || !serviceSettings() || !state.account) return;
+            if (polling || sessionBusy) return;
+            if (!state.account) { connectLobby(); return; }
             polling = true;
             const asked = state.account;
             try {
-                const data = await api('/api/results');
+                const data = await api('/results');
                 if (asked !== state.account) return;                  // a new account was made while waiting
-                if (data.account === null) { await openSession(asked); return; }   // service restarted
-                if (data.account !== asked) { setStatus('● Number changed elsewhere: press New account', 'bad'); return; }
+                if (data.account !== asked) {                          // another tab of this lobby pressed New account
+                    state.account = data.account; state.seen = []; save(); showAccount();
+                }
                 setStatus('● Live: waiting for teams', 'ok');
                 takeEntries(data.entries);
-            } catch (e) { showError(e); }
-            finally { polling = false; }
+            } catch (e) {
+                if (e.message === 'empty') { polling = false; connectLobby(); return; }      // service restarted
+                showError(e);
+            } finally { polling = false; }
         }
 
         function takeEntries(entries) {
@@ -1650,18 +1655,6 @@
                 if (!newest) newest = name;
             });
             if (newest) celebrate(newest, wasEmpty);
-        }
-
-        function saveSetup() {
-            const url = $('serviceUrl').value.trim().replace(/\/+$/, '');
-            const key = $('serviceKey').value.trim();
-            if (!/^https:\/\//.test(url) && !/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(url)) { setStatus('● Address must start with https://', 'bad'); return; }
-            if (key.length < 12) { setStatus('● Enter the facilitator key', 'bad'); return; }
-            try { localStorage.setItem(SERVICE_KEY, JSON.stringify({ url, key })); } catch (e) {}
-            $('serviceKey').value = '';
-            $('setupPanel').classList.remove('show');
-            showAccount();
-            openSession(state.account);
         }
 
         function cancelDisable() {
@@ -1820,8 +1813,9 @@
             document.body.classList.toggle('admin');
         }
 
-        function resetAll() {
-            if (!confirm('RESET EVERYTHING?\n\nThis clears the timer and ALL teams. It cannot be undone.')) return;
+        async function resetAll() {
+            if (!confirm('RESET EVERYTHING?\n\nThis clears the timer and ALL teams in this lobby, and gives it a new seizure account number. It cannot be undone.')) return;
+            try { await api('/account', { method: 'POST', body: '{}' }); } catch (e) {}
             try { localStorage.removeItem(STORAGE_KEY); } catch (e) {}
             location.reload();
         }
@@ -1834,21 +1828,23 @@
             document.body.classList.remove('timer-not-started');
             $('startOverlay').style.display = 'none';
             if (!clockRunning()) toggleTimer();
-            if (!state.account) openSession();
         });
 
-        $('setupBtn').addEventListener('click', () => {
-            const cfg = serviceSettings();
-            $('serviceUrl').value = cfg ? cfg.url : (isLocal ? `http://${location.hostname}:8787` : location.origin);
-            $('setupPanel').classList.toggle('show');
-        });
-        $('saveSetupBtn').addEventListener('click', saveSetup);
-        $('serviceKey').addEventListener('keydown', (e) => { if (e.key === 'Enter') saveSetup(); });
         $('newAccountBtn').addEventListener('click', async () => {
-            if (!serviceSettings()) { setStatus('● Connect first', 'bad'); return; }
             if (!confirm('NEW SEIZURE ACCOUNT?\n\nPhones using the current number will be rejected. Teams already on the board stay.')) return;
             await poll();                       // collect anything already sent
-            openSession();
+            try {
+                const d = await api('/account', { method: 'POST', body: '{}' });
+                state.account = d.account; state.seen = []; save(); showAccount();
+                setStatus('● Live: waiting for teams', 'ok');
+            } catch (e) { showError(e); }
+        });
+        $('closeLobbyBtn').addEventListener('click', async () => {
+            if (!confirm('CLOSE THIS LOBBY?\n\nThe code stops working and the lobby is free for someone else. Teams on this screen are cleared.')) return;
+            try { await api('/close', { method: 'POST', body: '{}' }); }
+            catch (e) { if (e.message !== 'empty' && e.message !== 'code') { showError(e); return; } }
+            try { localStorage.removeItem(STORAGE_KEY); localStorage.removeItem(CODE_KEY); } catch (e) {}
+            location.replace('/');
         });
         $('backupBtn').addEventListener('click', () => $('authBox').classList.toggle('show'));
 
@@ -1921,11 +1917,10 @@
         setInterval(tick, 250);
         tick();
 
+        $('lobbyTag').textContent = ' · LOBBY ' + LOBBY;
+        document.title = 'Pursuit Control Center: Lobby ' + LOBBY;
         showAccount();
-        if (serviceSettings()) {
-            if (state.account) poll(); else if (state.started) openSession();
-            else setStatus('Ready: account appears when the game starts');
-        }
+        if (!lobbyCode()) goWelcome(); else connectLobby();
         setInterval(poll, 3000);
 
         setInterval(() => {

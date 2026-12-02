@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Pursuit Control Center</title>
+<link rel="icon" href="data:image/svg+xml,">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;600;700;800&family=Barlow:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#141824;--panel:#1e2335;--card:#262b40;--input:#2f3550;--line:#3d4568;--dim:#7a82a8;--muted:#b4bbd8;--text:#e6e9f2;--orange:#f26419;--red:#ff6b6b;--green:#4ad28a;--gold:#d4a017}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'Barlow',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;padding:clamp(16px,4vw,48px);display:flex;flex-direction:column;align-items:center}
+.wrap{width:100%;max-width:520px;margin-top:clamp(0px,8vh,90px)}
+h1{font-family:'Barlow Condensed',sans-serif;font-size:clamp(1.8rem,6vw,2.6rem);font-weight:800;letter-spacing:.3rem;text-transform:uppercase;display:flex;align-items:center;gap:.8rem}
+h1::before{content:'';flex:none;width:6px;height:1.1em;background:var(--orange);border-radius:2px;box-shadow:0 0 10px rgba(242,100,25,.45)}
+.sub{color:var(--muted);letter-spacing:.2rem;text-transform:uppercase;font-size:.85rem;margin:.5rem 0 1.6rem 1.4rem}
+.note{background:var(--panel);border:1px solid var(--line);border-left:3px solid var(--gold);border-radius:6px;padding:.8rem 1rem;margin-bottom:1.2rem;color:var(--muted);font-size:1rem}
+.note.bad{border-left-color:var(--red);color:var(--text)}
+.card{background:var(--panel);border:1px solid var(--line);border-top:3px solid var(--orange);border-radius:6px;padding:1.8rem;box-shadow:0 8px 32px rgba(0,0,0,.5)}
+label{display:block;font-size:.85rem;font-weight:600;letter-spacing:.18rem;text-transform:uppercase;color:var(--muted);margin-bottom:.5rem}
+input[type=password],input[type=text]{width:100%;font:500 1.25rem 'Barlow',sans-serif;padding:.9rem 1rem;background:var(--input);border:1px solid var(--line);border-radius:4px;color:#fff;letter-spacing:.05rem;margin-bottom:.9rem}
+input:focus{outline:none;border-color:var(--orange);box-shadow:0 0 0 3px rgba(242,100,25,.18)}
+.user{position:absolute;left:-9999px;width:1px;height:1px;opacity:0}
+button{width:100%;font:700 1.25rem 'Barlow Condensed',sans-serif;letter-spacing:.2rem;text-transform:uppercase;background:var(--orange);color:var(--bg);border:0;border-radius:4px;padding:.9rem;cursor:pointer}
+button:hover{background:#ff7a2d}
+button.ghost{background:transparent;color:var(--text);border:1px solid var(--dim);margin-top:.7rem}
+button.ghost:hover{border-color:var(--orange)}
+button:disabled{opacity:.5;cursor:default}
+.msg{min-height:1.3rem;font-size:1rem;color:var(--red);margin-bottom:.7rem}
+.hint{font-size:.95rem;color:var(--dim);margin-top:1rem}
+.ask{display:none;border-top:1px solid var(--line);margin-top:1.2rem;padding-top:1.2rem}
+.ask.show{display:block}
+.ask p{color:var(--text);font-size:1.1rem;margin-bottom:1rem}
+details{margin-top:2rem;color:var(--dim);font-size:.95rem}
+summary{cursor:pointer;letter-spacing:.1rem}
+details .box{margin-top:.8rem}
+select{width:100%;font:500 1.1rem 'Barlow',sans-serif;padding:.7rem;background:var(--input);color:#fff;border:1px solid var(--line);border-radius:4px;margin-bottom:.8rem}
+</style>
+</head>
+<body>
+<div class="wrap">
+    <h1>Pursuit Control Center</h1>
+    <div class="sub">Facilitator access</div>
+    <div id="note" class="note" style="display:none"></div>
+
+    <form class="card" id="enterForm" method="post" action="/" autocomplete="on">
+        <input class="user" type="text" name="username" value="Pursuit facilitator" autocomplete="username" tabindex="-1" aria-hidden="true" readonly>
+        <label for="code">Your code</label>
+        <input id="code" name="password" type="password" autocomplete="current-password" autocapitalize="off" autocorrect="off" spellcheck="false" maxlength="40" autofocus>
+        <div class="msg" id="msg" role="status"></div>
+        <button type="submit" id="enterBtn">Enter</button>
+
+        <div class="ask" id="ask" role="alert">
+            <p>No session uses this code yet. Start a new one with it?</p>
+            <button type="button" id="startNew">Start a new session</button>
+            <button type="button" class="ghost" id="tryAgain">Try again</button>
+        </div>
+        <div class="hint" id="free"></div>
+    </form>
+
+    <details>
+        <summary>Owner options</summary>
+        <div class="box">
+            <p style="margin:0 0 .8rem">Free a lobby whose code was forgotten. This needs the owner key from your Railway settings.</p>
+            <label for="ownerLobby">Lobby</label>
+            <select id="ownerLobby"><option value="1">Lobby 1</option><option value="2">Lobby 2</option></select>
+            <label for="ownerKey">Owner key</label>
+            <input id="ownerKey" type="text" style="-webkit-text-security:disc" autocomplete="off" autocapitalize="off" spellcheck="false">
+            <button type="button" class="ghost" id="ownerFree" style="margin-top:0">Free this lobby</button>
+            <div class="msg" id="ownerMsg" role="status" style="margin-top:.6rem"></div>
+        </div>
+    </details>
+</div>
+<script>
+(function () {
+    'use strict';
+    var $ = function (id) { return document.getElementById(id); };
+    var params = new URLSearchParams(location.search);
+    var pending = '';
+
+    function show(text) { $('msg').textContent = text; }
+    function post(path, body, token) {
+        var h = { 'Content-Type': 'application/json' };
+        if (token) h.Authorization = 'Bearer ' + token;
+        return fetch(path, { method: 'POST', headers: h, body: JSON.stringify(body || {}) })
+            .then(function (r) { return r.json().catch(function () { return {}; }).then(function (b) { return { status: r.status, body: b }; }); });
+    }
+    function go(code, result) {
+        try {
+            localStorage.setItem('pursuit-lobby-code-' + result.body.lobby, code);
+            // a brand-new lobby starts with a clean screen
+            if (result.body.created) localStorage.removeItem('pursuit-cyber-leaderboard-v2-lobby' + result.body.lobby);
+        } catch (e) {}
+        location.assign('/lobby/' + result.body.lobby);
+    }
+    function busy(on) { $('enterBtn').disabled = on; $('startNew').disabled = on; }
+    function closeAsk() { $('ask').classList.remove('show'); pending = ''; }
+
+    $('enterForm').addEventListener('submit', function (e) {
+        e.preventDefault();
+        var code = $('code').value.trim();
+        closeAsk(); show('');
+        if (!code) { show('Enter your code.'); return; }
+        busy(true);
+        post('/api/enter', { code: code }).then(function (r) {
+            busy(false);
+            if (r.status === 200) return go(code, r);
+            if (r.status === 404 && r.body.error === 'new') { pending = code; $('ask').classList.add('show'); return; }
+            show(r.status === 400 && r.body.error === 'short' ? 'To start a new session, use at least 4 characters.'
+               : r.status === 403 ? 'That code isn’t right, and both sessions are in use.'
+               : r.status === 429 ? 'Too many tries. Wait a minute.' : 'Something went wrong. Try again.');
+        }, function () { busy(false); show('Can’t reach the dashboard. Try again.'); });
+    });
+
+    $('startNew').addEventListener('click', function () {
+        if (!pending) return;
+        var code = pending; busy(true);
+        post('/api/enter', { code: code, confirm: true }).then(function (r) {
+            busy(false);
+            if (r.status === 201 || r.status === 200) return go(code, r);
+            closeAsk();
+            show(r.status === 403 ? 'Both sessions have just been taken.' : r.status === 429 ? 'Too many tries. Wait a minute.' : 'Something went wrong. Try again.');
+        }, function () { busy(false); show('Can’t reach the dashboard. Try again.'); });
+    });
+    $('tryAgain').addEventListener('click', function () { closeAsk(); $('code').value = ''; $('code').focus(); });
+    $('code').addEventListener('input', function () { if (pending) closeAsk(); show(''); });
+
+    function loadFree() {
+        fetch('/api/lobbies', { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (d) {
+            var free = d.lobbies.filter(function (l) { return !l.inUse; }).length;
+            $('free').textContent = free === 0 ? 'Both sessions are in use.' : free === 1 ? 'One session is free.' : 'Both sessions are free.';
+        }, function () {});
+    }
+
+    if (params.get('why') === 'code') {
+        var n = $('note'); n.className = 'note bad'; n.style.display = 'block';
+        n.textContent = 'Your code no longer works, or the session was closed. Enter it again, or start a new one.';
+    }
+
+    $('ownerFree').addEventListener('click', function () {
+        var key = $('ownerKey').value.trim(), n = $('ownerLobby').value, m = $('ownerMsg');
+        if (!key) { m.textContent = 'Enter the owner key.'; return; }
+        if (!confirm('Free Lobby ' + n + '? Its code stops working and its teams are lost.')) return;
+        post('/api/lobbies/' + n + '/close', {}, key).then(function (r) {
+            m.textContent = r.status === 200 ? 'Lobby ' + n + ' is free.' : r.status === 404 ? 'Lobby ' + n + ' is already free.' : 'That key isn’t right.';
+            $('ownerKey').value = ''; loadFree();
+        }, function () { m.textContent = 'Can’t reach the dashboard.'; });
+    });
+
+    loadFree();
+    setInterval(loadFree, 8000);
+})();
+</script>
+</body>
+</html>
