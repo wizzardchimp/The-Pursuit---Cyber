@@ -29,8 +29,15 @@
         .logo{width:46px;height:46px;border-radius:14px;background:linear-gradient(145deg,#2ee08b,#0c9a58);color:#06361f;display:flex;align-items:center;justify-content:center;font-size:22px;box-shadow:0 6px 16px rgba(18,183,106,.35),inset 0 1px 0 rgba(255,255,255,.5);}
         .brand h1{font-size:21px;font-weight:800;letter-spacing:-.02em;line-height:1.1;}
         .brand p{font-size:13px;color:var(--dim);margin-top:2px;}
-        .live{display:inline-flex;align-items:center;gap:7px;font-size:12.5px;font-weight:700;color:var(--green-d);background:rgba(18,183,106,.12);padding:7px 12px;border-radius:20px;}
-        .live i{width:8px;height:8px;border-radius:50%;background:var(--green);box-shadow:0 0 0 0 rgba(18,183,106,.6);animation:pulse 1.8s infinite;}
+        .logo{position:relative;}
+        /* "Live" sits on the bottom edge of the green icon */
+        .livebadge{position:absolute;left:50%;bottom:-9px;transform:translateX(-50%);display:flex;align-items:center;gap:4px;background:#0c1a12;color:#46f0a0;font-size:9px;font-weight:800;letter-spacing:.09em;line-height:1;padding:3px 7px 3px 6px;border-radius:9px;border:2px solid var(--bg);white-space:nowrap;box-shadow:none;}
+        .livebadge span{width:6px;height:6px;border-radius:50%;background:#2ee08b;box-shadow:0 0 0 0 rgba(46,224,139,.7);animation:pulse 1.8s infinite;}
+        /* Admin: top right, where Live used to be */
+        .top{gap:12px;} .adm{flex-shrink:0;}
+        .adm{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 16px;border-radius:22px;background:#0f1a14;color:#fff;font-size:14.5px;font-weight:700;text-decoration:none;box-shadow:0 6px 16px rgba(10,40,26,.25),inset 0 0 0 1px rgba(255,255,255,.06);transition:transform .12s ease;}
+        .adm:active{transform:scale(.96);}
+        .adm i{color:#46f0a0;font-size:14px;}
         @keyframes pulse{70%{box-shadow:0 0 0 9px rgba(18,183,106,0);}100%{box-shadow:0 0 0 0 rgba(18,183,106,0);}}
 
         /* hero */
@@ -122,10 +129,10 @@
 
     <header class="top">
         <div class="brand">
-            <div class="logo"><i class="fas fa-hand-holding-usd"></i></div>
+            <div class="logo"><i class="fas fa-hand-holding-usd"></i><b class="livebadge" aria-label="Live"><span></span>LIVE</b></div>
             <div><h1>CashGrab Hub</h1><p>Operator toolkit</p></div>
         </div>
-        <span class="live"><i></i>Live</span>
+        <a href="cashgrab-admin.html" class="adm" aria-label="Admin"><i class="fas fa-lock"></i>Admin</a>
     </header>
 
     <section class="hero">
@@ -206,17 +213,6 @@
         </a>
     </div>
 
-    <div class="sec">Server</div>
-    <div class="grid">
-        <a href="cashgrab-admin.html" class="card c-grey">
-            <div class="card-head">
-                <div class="ci"><i class="fas fa-lock"></i></div>
-                <div class="ct"><h3>Admin</h3><p>Verification required</p></div>
-                <i class="fas fa-chevron-right chev"></i>
-            </div>
-        </a>
-    </div>
-
     <div class="sec">Coming soon</div>
     <div class="grid">
         <div class="card soon c-grey">
@@ -278,7 +274,7 @@
         },6000);
     })();
 </script>
-    <script src="/js/hints.js?v=20261201c" defer></script>
+    <script src="/js/hints.js?v=20261202a" defer></script>
     <script src="/js/backbar.js?v=20261201a" defer></script>
 </body>
 </html>

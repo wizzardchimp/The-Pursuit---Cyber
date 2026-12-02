@@ -50,7 +50,7 @@
       "\"Forgot password\" is a dead end. Ignore it."
     ]},
     cghub: { title: 'CashGrab Hub', hints: [
-      "Your goal is to shut CashGrab down. Explore every part of the hub, then look at Server.",
+      "Your goal is to shut CashGrab down. Explore every part of the hub, then tap Admin at the top right.",
       "Open the canvas bag. The code is in Marcus's Notes.",
       "Admin asks about the card that pays for CashGrab. Put the torn receipts back together."
     ]},

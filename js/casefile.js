@@ -30,11 +30,33 @@
     for (var i = 0; i < a.length; i++) s += ('0' + a[i].toString(16)).slice(-2);
     return s;
   }
+  function fresh() { return { runId: randomId(), step: 0, wrong: 0, lockUntil: 0, done: false, team: '', sent: false, closed: false, code: '', draft: {}, counted: false }; }
+  // whatever is saved on the phone (old versions, damaged data) is checked and repaired before use
+  function clean(d) {
+    var f = fresh();
+    if (!d || typeof d !== 'object') return f;
+    if (/^[a-f0-9]{16,40}$/.test(d.runId)) f.runId = d.runId;
+    var s = Math.floor(Number(d.step));
+    f.step = s >= 0 ? Math.min(s, 5) : 0;
+    f.wrong = Math.max(0, Math.floor(Number(d.wrong)) || 0);
+    f.lockUntil = Number(d.lockUntil) > 0 ? Number(d.lockUntil) : 0;
+    f.team = typeof d.team === 'string' ? d.team.slice(0, 24) : '';
+    f.code = typeof d.code === 'string' ? d.code.slice(0, 12) : '';
+    f.sent = d.sent === true; f.closed = d.closed === true; f.counted = d.counted === true;
+    if (d.draft && typeof d.draft === 'object') {
+      Object.keys(d.draft).slice(0, 60).forEach(function (k) {
+        var v = d.draft[k];
+        if (typeof v === 'boolean' || (typeof v === 'string' && v.length <= 100)) f.draft[k] = v;
+      });
+    }
+    if (f.step >= 5 && !f.sent && !f.code) f.step = 4;      // finished without a result to show: back to the last step
+    if (f.step < 5) f.closed = false;
+    return f;
+  }
   function load() {
     var d = null;
     try { d = JSON.parse(localStorage.getItem(CASE_KEY)); } catch (e) {}
-    if (!d || typeof d !== 'object' || !d.runId) d = { runId: randomId(), step: 0, wrong: 0, lockUntil: 0, done: false, team: '', sent: false, closed: false, code: '' };
-    return d;
+    return clean(d);
   }
   var state = load();
   function save() { try { localStorage.setItem(CASE_KEY, JSON.stringify(state)); } catch (e) {} }
@@ -445,10 +467,26 @@
 
   function render() {
     clearInterval(lockTimer);
-    if (state.closed) takedownScreen();
-    else if (state.step >= 5) seizedScreen();
-    else if (state.step === 4) seizeScreen();
-    else stepScreen(state.step);
+    try {
+      if (state.closed) takedownScreen();
+      else if (state.step >= 5) seizedScreen();
+      else if (state.step === 4) seizeScreen();
+      else stepScreen(state.step);
+    } catch (e) { failed(); }
+  }
+  // if anything still goes wrong the page says so, and offers a way out, instead of staying blank
+  function failed() {
+    var again = el('button', { type: 'button', class: 'go', text: 'Start the Admin steps again' });
+    again.addEventListener('click', function () {
+      var keepTeam = state && typeof state.team === 'string' ? state.team : '';
+      state = fresh(); state.team = keepTeam; save();
+      try { render(); } catch (e) { location.reload(); }
+    });
+    show([
+      el('h2', { text: 'Admin couldn’t load' }),
+      el('p', { class: 'intro', text: 'The progress saved on this phone may be out of date. Starting again keeps your hints count and takes a moment.' }),
+      again
+    ]);
   }
 
   if (root) { save(); render(); }
