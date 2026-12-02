@@ -11,6 +11,19 @@ A welcome page with **two lobbies**, the room leaderboard for each (`public/`), 
 - The code box is a normal password field, so the browser can offer to remember it.
 - Wrong or unknown codes are rate limited (12 a minute per network).
 - Phones need no code: the seizure account number on the room screen sends their result to the right lobby.
+- **Room screen controls:** the toolbar shows only the volume number and a three-dot menu (every control is in the menu,
+  with its key beside it).
+
+  | Key | Does |
+  |---|---|
+  | **Space** | starts the game, or resumes a paused clock. **Tap twice quickly** to end the game (asks first: Enter = yes, Esc = no) |
+  | **H** | shows or hides the bio |
+  | **I** / **O** | takes a minute off / adds a minute |
+  | **-** / **+** | volume, 10 steps (music, effects, win video); remembered in that browser |
+  | **F** | full screen |
+  | **Shift+A** | admin mode (reset, remove teams) |
+
+  Keys are ignored while typing in a box. Pause is in the menu; the clock shows PAUSED when it is paused.
 - **Close lobby** (admin mode, Shift+A) frees it. A lobby nobody has had open for 3 hours frees itself.
 
 ## Railway

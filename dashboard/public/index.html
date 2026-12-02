@@ -163,93 +163,78 @@
         .timer-display.critical { color: var(--red); text-shadow: 0 0 18px rgba(224,53,53,0.6); animation: blink 0.6s step-start infinite; }
         @keyframes blink { 50% { opacity: 0.4; } }
 
-        .timer-controls { display: flex; gap: 0.6rem; align-items: center; }
-
-        /* End game button */
-        #endGameBtn {
-            padding: 0.45rem 1rem;
-            font-family: 'Barlow Condensed', sans-serif;
-            font-size: 0.85rem;
-            font-weight: 600;
-            letter-spacing: 0.12rem;
-            text-transform: uppercase;
-            background: transparent;
-            border: 1px solid var(--red);
-            color: var(--red);
-            cursor: pointer;
-            border-radius: 3px;
-            transition: all 0.2s ease;
-            display: flex;
-            align-items: center;
-            gap: 0.4rem;
+        .timer-controls { position: relative; display: flex; align-items: center; gap: 0.9rem; }
+        /* volume readout: always visible, not a button */
+        .vol { display: flex; align-items: center; gap: 0.4rem; padding: 0.3rem 0.6rem; border: 1px solid var(--border); border-radius: 3px; }
+        .vol-icon { width: 20px; height: 20px; fill: var(--text-muted); stroke: var(--text-muted); stroke-width: 1.8; stroke-linecap: round; flex-shrink: 0; }
+        .vol-icon .wave { fill: none; }
+        .vol.muted .vol-icon .wave { display: none; }
+        .vol b { font-family: 'Barlow Condensed', sans-serif; font-size: 1.15rem; font-weight: 700; color: var(--text-bright); line-height: 1; min-width: 1.2ch; text-align: right; }
+        .vol.flash b { color: var(--orange); }
+        /* the three-dot button and its menu */
+        .dots {
+            width: 44px; height: 44px; display: flex; align-items: center; justify-content: center;
+            background: transparent; border: 1px solid var(--border-hi); border-radius: 4px; color: var(--text-muted); cursor: pointer; transition: all 0.2s ease;
         }
-        #endGameBtn:hover {
-            background: var(--red-lo);
-            border-color: var(--red);
-            color: var(--red);
-            box-shadow: 0 0 12px var(--red-lo);
+        .dots svg { width: 22px; height: 22px; fill: currentColor; }
+        .dots:hover, .dots[aria-expanded="true"] { border-color: var(--orange); color: var(--orange); background: var(--orange-lo); }
+        .menu {
+            position: absolute; right: 0; top: calc(100% + 14px); width: 340px; z-index: 600;
+            background: var(--bg-panel); border: 1px solid var(--border-hi); border-top: 3px solid var(--orange); border-radius: 6px;
+            padding: 0.4rem; box-shadow: 0 12px 40px rgba(0,0,0,0.75);
         }
-        #endGameBtn svg {
-            width: 14px;
-            height: 14px;
-            fill: currentColor;
+        .menu[hidden] { display: none; }
+        .mi {
+            width: 100%; min-height: 44px; display: flex; align-items: center; justify-content: space-between; gap: 1rem;
+            padding: 0 0.8rem; background: transparent; border: 0; border-radius: 4px; cursor: pointer; text-align: left;
+            font-family: 'Barlow Condensed', sans-serif; font-size: 1.1rem; font-weight: 600; letter-spacing: 0.06rem; text-transform: uppercase; color: var(--text-base);
         }
-
-        .timer-btn {
-            padding: 0.45rem 1rem;
-            font-family: 'Barlow Condensed', sans-serif;
-            font-size: 0.85rem;
-            font-weight: 600;
-            letter-spacing: 0.12rem;
-            text-transform: uppercase;
-            background: transparent;
-            border: 1px solid var(--border-hi);
-            color: var(--text-muted);
-            cursor: pointer;
-            border-radius: 3px;
-            transition: all 0.2s ease;
+        .mi:hover, .mi:focus-visible { background: var(--orange-lo); color: var(--orange); outline: none; }
+        .mi.danger { color: var(--red); }
+        .mi.danger:hover { background: var(--red-lo); color: var(--red); }
+        .mi kbd {
+            font-family: 'Barlow', sans-serif; font-size: 0.8rem; font-weight: 500; letter-spacing: 0.04rem; text-transform: none;
+            color: var(--text-muted); background: var(--bg-input); border: 1px solid var(--border); border-radius: 3px; padding: 0.1rem 0.5rem; white-space: nowrap;
         }
-        .timer-btn:hover {
-            border-color: var(--orange);
-            color: var(--orange);
-            background: var(--orange-lo);
+        .mi kbd:empty { display: none; }
+        .mi.row { cursor: default; }
+        .mi.row:hover { background: transparent; color: var(--text-base); }
+        .vctl { display: flex; align-items: center; gap: 0.5rem; }
+        .vctl button {
+            width: 34px; height: 34px; font-size: 1.3rem; line-height: 1; background: transparent; color: var(--text-muted);
+            border: 1px solid var(--border-hi); border-radius: 3px; cursor: pointer;
         }
-        .timer-btn.active {
-            background: var(--orange);
-            border-color: var(--orange);
-            color: var(--bg-page);
+        .vctl button:hover { border-color: var(--orange); color: var(--orange); background: var(--orange-lo); }
+        .vctl b { font-family: 'Barlow Condensed', sans-serif; font-size: 1.2rem; color: var(--text-bright); min-width: 1.6ch; text-align: center; }
+        .pips { display: flex; gap: 2px; }
+        .pips i { display: block; width: 4px; height: 9px; border-radius: 1px; background: var(--border-hi); }
+        .pips i.on { background: var(--orange); }
+        .menu .sep { height: 1px; background: var(--border); margin: 0.3rem 0.4rem; }
+        .menu .admin-only { display: none; }
+        body.admin .menu .mi.admin-only { display: flex; }
+        body.admin .menu .sep.admin-only { display: block; }
+        body.timer-not-started .needs-start { display: none; }
+        /* clock paused: say so, since pausing is now tucked away in the menu */
+        .timer-display.paused { color: var(--text-muted); }
+        .timer-display.paused::after {
+            content: 'PAUSED'; position: absolute; left: 50%; top: 100%; transform: translateX(-50%); margin-top: -4px;
+            font-size: 0.8rem; letter-spacing: 0.3rem; color: var(--orange); animation: blink 1.2s step-start infinite;
         }
-
-        /* Arrow adjust buttons — square, compact */
-        .arrow-btn {
-            width: 22px; height: 22px;
-            padding: 0;
-            font-size: 0.65rem;
-            display: flex; align-items: center; justify-content: center;
-            background: transparent;
-            border: 1px solid var(--border-hi);
-            color: var(--text-muted);
-            cursor: pointer;
-            border-radius: 2px;
-            transition: all 0.2s ease;
-            line-height: 1;
+        /* a brief note when a key does something */
+        #kbToast {
+            position: fixed; left: 50%; bottom: 28px; transform: translateX(-50%) translateY(20px); z-index: 1500;
+            background: var(--bg-panel); border: 1px solid var(--border-hi); border-left: 3px solid var(--orange); border-radius: 4px;
+            padding: 0.6rem 1.2rem; font-family: 'Barlow Condensed', sans-serif; font-size: 1.2rem; letter-spacing: 0.1rem; text-transform: uppercase;
+            color: var(--text-bright); opacity: 0; pointer-events: none; transition: opacity 0.2s ease, transform 0.2s ease;
         }
-        .arrow-btn:hover {
-            border-color: var(--orange);
-            color: var(--orange);
-            background: var(--orange-lo);
+        #kbToast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+        .modal-content .keys { font-size: 1.1rem; color: var(--text-muted); letter-spacing: 0.05rem; margin-top: 0.5rem; }
+        .space-hint { color: var(--text-dim); font-size: 0.95rem; letter-spacing: 0.15rem; text-transform: uppercase; margin-top: -0.6rem; }
+        @media (max-width: 1280px) {
+            .timer-bar { padding: 0 1rem; }
+            .timer-bar-brand { font-size: 1.5rem; letter-spacing: 0.12rem; }
         }
-
-        /* Start/Stop gets a slightly bigger treatment */
-        #startStopBtn {
-            padding: 0.45rem 1.4rem;
-            border-color: var(--orange);
-            color: var(--orange);
-        }
-        #startStopBtn.active {
-            background: var(--orange);
-            color: var(--bg-page);
-        }
+        @media (max-width: 800px) { .menu { width: min(340px, calc(100vw - 24px)); } }
 
         /* ── Layout ─────────────────────────────────── */
         .container {
@@ -793,37 +778,7 @@
 
         .leaderboard { position: relative; }
 
-        /* Hide timer controls until game starts */
-        body.timer-not-started .timer-controls {
-            opacity: 0;
-            pointer-events: none;
-        }
-        body.timer-not-started .timer-controls .bio-show-btn {
-            opacity: 1;
-            pointer-events: auto;
-        }
-
         /* ── Bio popup ──────────────────────────────── */
-        .bio-show-btn {
-            padding: 0.45rem 1rem;
-            font-family: 'Barlow Condensed', sans-serif;
-            font-size: 0.85rem;
-            font-weight: 600;
-            letter-spacing: 0.12rem;
-            text-transform: uppercase;
-            background: transparent;
-            border: 1px solid var(--border-hi);
-            color: var(--text-muted);
-            cursor: pointer;
-            border-radius: 3px;
-            transition: all 0.2s ease;
-        }
-        .bio-show-btn:hover {
-            border-color: var(--orange);
-            color: var(--orange);
-            background: var(--orange-lo);
-        }
-
         .bio-popup {
             display: none;
             position: absolute;
@@ -877,7 +832,6 @@
         /* ── Admin mode (Shift+A or triple-click the PURSUIT logo) ── */
         .admin-only { display: none; }
         body.admin .admin-only { display: inline-block; }
-        body.admin #resetBtn { border-color: var(--red); color: var(--red); }
         .team-remove {
             margin-left: 1rem;
             padding: 0.2rem 0.7rem;
@@ -969,15 +923,34 @@
         <div class="timer-bar-brand">PURSUIT<span id="lobbyTag"></span></div>
         <div class="timer-display" id="timerDisplay">30:00</div>
         <div class="timer-controls">
-            <button class="arrow-btn" id="minusMinBtn" title="−1 minute">&#9664;</button>
-            <button class="timer-btn" id="startStopBtn">START</button>
-            <button class="arrow-btn" id="plusMinBtn" title="+1 minute">&#9654;</button>
-            <button id="endGameBtn" title="End Game">
-                <svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/></svg>
-                END
+            <div class="vol" id="volRead" title="Volume: press - and +">
+                <svg class="vol-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path class="wave" d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12"/></svg>
+                <b class="volnum" aria-label="Volume level">10</b>
+            </div>
+            <button class="dots" id="menuBtn" aria-label="Menu" aria-haspopup="true" aria-expanded="false" title="Menu">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5" r="2.2"/><circle cx="12" cy="12" r="2.2"/><circle cx="12" cy="19" r="2.2"/></svg>
             </button>
-            <button class="bio-show-btn" id="showBioBtn">HIDE BIO</button>
-            <button class="timer-btn admin-only" id="resetBtn" title="Clear the timer and all teams">RESET</button>
+            <div class="menu" id="menu" role="menu" hidden>
+                <button class="mi" id="startStopBtn" role="menuitem"><span class="lbl">Start game</span><kbd>Space</kbd></button>
+                <button class="mi needs-start" id="minusMinBtn" role="menuitem"><span>Take 1 minute off</span><kbd>I</kbd></button>
+                <button class="mi needs-start" id="plusMinBtn" role="menuitem"><span>Add 1 minute</span><kbd>O</kbd></button>
+                <button class="mi danger needs-start" id="endGameBtn" role="menuitem"><span>End the game</span><kbd>Space twice</kbd></button>
+                <div class="sep"></div>
+                <button class="mi" id="showBioBtn" role="menuitem"><span class="lbl">Hide bio</span><kbd>H</kbd></button>
+                <div class="mi row" role="group" aria-label="Volume">
+                    <span>Volume</span>
+                    <span class="vctl">
+                        <button id="volDown" aria-label="Volume down" title="Quieter (- key)">&minus;</button>
+                        <b class="volnum">10</b>
+                        <button id="volUp" aria-label="Volume up" title="Louder (+ key)">+</button>
+                    </span>
+                    <span class="pips" id="volPips" aria-hidden="true"></span>
+                </div>
+                <button class="mi" id="fullBtn" role="menuitem"><span>Full screen</span><kbd>F</kbd></button>
+                <button class="mi" id="adminBtn" role="menuitem"><span>Admin mode</span><kbd>Shift A</kbd></button>
+                <div class="sep admin-only"></div>
+                <button class="mi danger admin-only" id="resetBtn" role="menuitem"><span>Reset this lobby</span></button>
+            </div>
         </div>
     </div>
 
@@ -1047,6 +1020,7 @@
                     <h2>PURSUIT CONTROL CENTER</h2>
                     <p>Ready to begin?</p>
                     <button class="start-btn" id="startOverlayBtn">START GAME</button>
+                    <p class="space-hint">or press Space</p>
                 </div>
                 <h2>Completed Teams</h2>
                 <ul class="leaderboard-list" id="leaderboardList"></ul>
@@ -1075,6 +1049,20 @@
             </div>
         </div>
     </div>
+
+    <div class="modal" id="endConfirm" role="alertdialog" aria-labelledby="endTitle">
+        <div class="modal-content">
+            <h2 id="endTitle">&#9888; END THE GAME?</h2>
+            <p>The clock is locked and access is revoked for everyone.</p>
+            <p class="keys">Enter: yes, end it &nbsp;&middot;&nbsp; Esc: keep playing</p>
+            <div class="modal-buttons" style="margin-top:2rem">
+                <button class="modal-btn btn-yes" id="endYes">YES, END</button>
+                <button class="modal-btn btn-no" id="endNo">KEEP PLAYING</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="kbToast" role="status" aria-live="polite"></div>
 
     <div class="success-popup" id="successPopup">
         <h2>✓ SUCCESS</h2>
@@ -1179,6 +1167,34 @@
            <audio> element. Every other cue is synthesised with Web Audio so
            nothing is silent and no extra files are needed.
            =========================== */
+        /* Master volume, 0 to 10, remembered in this browser. Squared so every step sounds about as big as the last. */
+        const VOL_KEY = 'pursuit-volume';
+        const VOL_MAX = 10;
+        let volume = VOL_MAX;
+        try { const v = parseInt(localStorage.getItem(VOL_KEY), 10); if (v >= 0 && v <= VOL_MAX) volume = v; } catch (e) {}
+        const volGain = () => Math.pow(volume / VOL_MAX, 2);
+        function applyVolume() {
+            ['backgroundMusic', 'lockSound', 'wellDoneSound', 'winVideo'].forEach(id => { const el = $(id); if (el) el.volume = volGain(); });
+            const pips = $('volPips');
+            if (!pips.children.length) for (let i = 0; i < VOL_MAX; i++) pips.appendChild(document.createElement('i'));
+            [...pips.children].forEach((p, i) => p.classList.toggle('on', i < volume));
+            document.querySelectorAll('.volnum').forEach(n => { n.textContent = volume; });
+            $('volRead').classList.toggle('muted', volume === 0);
+        }
+        let volFlash = null;
+        function changeVolume(step) {
+            const next = Math.max(0, Math.min(VOL_MAX, volume + step));
+            const box = $('volRead');
+            box.classList.add('flash');
+            clearTimeout(volFlash);
+            volFlash = setTimeout(() => box.classList.remove('flash'), 600);
+            if (next === volume) return;
+            volume = next;
+            try { localStorage.setItem(VOL_KEY, String(volume)); } catch (e) {}
+            applyVolume();
+            tone(300 + volume * 70, 0.07, 0.25, 'square');      // a short tick at the new level
+        }
+
         let _audioCtx = null;
         function getAudioCtx() {
             if (!_audioCtx) _audioCtx = new (window.AudioContext || window.webkitAudioContext)();
@@ -1186,6 +1202,8 @@
             return _audioCtx;
         }
         function tone(freq, duration = 0.12, vol = 0.3, type = 'square', delay = 0) {
+            if (volume === 0) return;
+            vol *= volGain();
             try {
                 const ctx  = getAudioCtx();
                 const t0   = ctx.currentTime + delay;
@@ -1260,8 +1278,10 @@
 
         function updateStartButton() {
             const btn = $('startStopBtn');
-            btn.textContent = clockRunning() ? 'STOP' : 'START';
-            btn.classList.toggle('active', clockRunning());
+            btn.querySelector('.lbl').textContent = !state.started ? 'Start game' : (clockRunning() ? 'Pause clock' : 'Resume clock');
+            btn.querySelector('kbd').textContent = clockRunning() ? '' : 'Space';
+            // pausing is now tucked away in the menu, so show clearly when the clock is paused
+            $('timerDisplay').classList.toggle('paused', state.started && !clockRunning() && !state.expired);
         }
 
         /* ===========================
@@ -1423,6 +1443,11 @@
             save();
             updateStartButton();
             syncMusic();
+        }
+
+        function startOrResume() {
+            if (!state.started) $('startOverlayBtn').click();      // same as the START GAME button: clears the overlay and starts the clock
+            else if (!clockRunning()) toggleTimer();
         }
 
         function adjustTime(seconds) {
@@ -1848,43 +1873,132 @@
         });
         $('backupBtn').addEventListener('click', () => $('authBox').classList.toggle('show'));
 
-        $('showBioBtn').addEventListener('click', () => {
+        function toggleBio() {
             playSound('buttonClick');
             const popup = $('bioPopup');
-            const btn   = $('showBioBtn');
             popup.classList.toggle('active');
-            btn.textContent = popup.classList.contains('active') ? 'HIDE BIO' : 'SHOW BIO';
-        });
+            const shown = popup.classList.contains('active');
+            $('showBioBtn').querySelector('.lbl').textContent = shown ? 'Hide bio' : 'Show bio';
+            return shown;
+        }
+        $('showBioBtn').addEventListener('click', toggleBio);
 
         $('minusMinBtn').addEventListener('click', () => { playSound('buttonClick'); adjustTime(-60); });
         $('plusMinBtn').addEventListener('click',  () => { playSound('buttonClick'); adjustTime(60); });
-        $('startStopBtn').addEventListener('click', toggleTimer);
-        $('endGameBtn').addEventListener('click', () => { playSound('lockSound'); endGame(); });
+        $('startStopBtn').addEventListener('click', () => { if (clockRunning()) toggleTimer(); else startOrResume(); });
+        $('endGameBtn').addEventListener('click', askEnd);
+        $('endYes').addEventListener('click', confirmEnd);
+        $('endNo').addEventListener('click', cancelEnd);
+        $('fullBtn').addEventListener('click', toggleFullscreen);
+        $('adminBtn').addEventListener('click', toggleAdmin);
+
+        /* ── Three-dot menu ── */
+        const KEEP_OPEN = ['minusMinBtn', 'plusMinBtn'];        // so the clock can be nudged more than once
+        function setMenu(open) {
+            $('menu').hidden = !open;
+            $('menuBtn').setAttribute('aria-expanded', open ? 'true' : 'false');
+        }
+        $('menuBtn').addEventListener('click', (e) => { e.stopPropagation(); setMenu($('menu').hidden); });
+        $('menu').addEventListener('click', (e) => {
+            const item = e.target.closest('button.mi');
+            if (item && !KEEP_OPEN.includes(item.id)) setMenu(false);
+        });
+        document.addEventListener('click', (e) => {
+            if (!$('menu').hidden && !e.target.closest('#menu')) setMenu(false);
+            const b = e.target.closest('button');
+            if (b && b.id !== 'menuBtn') b.blur();           // so Space never "clicks" a button that was clicked earlier
+        });
+
+        /* ── Notes shown when a key does something ── */
+        let toastTimer = null;
+        function toast(text) {
+            const t = $('kbToast');
+            t.textContent = text;
+            t.classList.add('show');
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => t.classList.remove('show'), 1600);
+        }
+
+        /* ── End the game: asks first ── */
+        const endOpen = () => $('endConfirm').style.display === 'flex';
+        function askEnd() {
+            if (endOpen()) return;
+            setMenu(false);
+            $('endConfirm').style.display = 'flex';
+            $('endYes').focus();
+        }
+        function cancelEnd() { $('endConfirm').style.display = 'none'; playSound('noSound'); }
+        function confirmEnd() { $('endConfirm').style.display = 'none'; playSound('lockSound'); endGame(); }
+
+        function toggleFullscreen() {
+            if (!document.fullscreenElement) document.documentElement.requestFullscreen().catch(() => {});
+            else document.exitFullscreen().catch(() => {});
+        }
         $('authBtn').addEventListener('click', () => { playSound('buttonClick'); authenticate(); });
         $('yesBtn').addEventListener('click', confirmDisable);
         $('noBtn').addEventListener('click', cancelDisable);
         $('closePopup').addEventListener('click', closeSuccessPopup);
         $('closeLockoutBtn').addEventListener('click', () => { playSound('buttonClick'); closeLockout(); });
         $('resetBtn').addEventListener('click', resetAll);
+        $('volDown').addEventListener('click', () => changeVolume(-1));
+        $('volUp').addEventListener('click', () => changeVolume(1));
         document.querySelector('.timer-bar-brand').addEventListener('click', (e) => { if (e.detail === 3) toggleAdmin(); });
 
-        /* ── Keyboard shortcuts (ignored while typing in a field) ── */
+        /* ── Keyboard shortcuts (ignored while typing in a field)
+              Space      start the game / resume the clock; tap it twice to end the game (asks first)
+              H          show or hide the bio
+              I / O      take a minute off / add a minute
+              - / +      volume     F full screen     Shift+A admin mode ── */
+        let lastSpace = 0;
+        const typing = (t) => t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable);
+        const overlayOpen = () => winActive
+            || ['modal', 'successPopup', 'timeExpiredPopup', 'checking'].some(id => { const el = $(id); return el && getComputedStyle(el).display !== 'none'; });
+
         document.addEventListener('keydown', (e) => {
             if (e.ctrlKey || e.metaKey || e.altKey) return;
-            const t = e.target;
-            if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable)) return;
+            if (typing(e.target)) return;
 
-            if (e.key === 'Escape' && winActive && skipWinVideo) { skipWinVideo(); return; }
-            if (e.key === 'f' || e.key === 'F') {
-                if (!document.fullscreenElement) {
-                    document.documentElement.requestFullscreen().catch(() => {});
-                } else {
-                    document.exitFullscreen().catch(() => {});
+            if (endOpen()) {                                           // the question has the keyboard to itself
+                if (e.key === 'Enter') { e.preventDefault(); confirmEnd(); }
+                else if (e.key === 'Escape' || e.key === 'n' || e.key === 'N') cancelEnd();
+                else if (e.code === 'Space') e.preventDefault();
+                return;
+            }
+            if (e.key === 'Escape') {
+                if (winActive && skipWinVideo) { skipWinVideo(); return; }
+                if (!$('menu').hidden) { setMenu(false); $('menuBtn').focus(); }
+                return;
+            }
+            if (e.key === '-' || e.key === '_' || e.code === 'NumpadSubtract') { e.preventDefault(); changeVolume(-1); return; }
+            if (e.key === '+' || e.key === '=' || e.code === 'NumpadAdd') { e.preventDefault(); changeVolume(1); return; }
+            if (e.key === 'f' || e.key === 'F') { toggleFullscreen(); return; }
+            if (e.key === 'A' && e.shiftKey) { toggleAdmin(); return; }
+            if (overlayOpen()) return;
+
+            if (e.code === 'Space') {
+                e.preventDefault();
+                if (e.repeat) return;
+                if (!state.started || !clockRunning()) {               // not running: this tap starts it
+                    lastSpace = 0;
+                    const first = !state.started;
+                    startOrResume();
+                    if (clockRunning()) toast(first ? 'Game started' : 'Clock running');
+                    return;
                 }
-            } else if (e.key === 'A' && e.shiftKey) {
-                toggleAdmin();
+                const now = Date.now();
+                if (now - lastSpace < 600) { lastSpace = 0; askEnd(); }
+                else { lastSpace = now; toast('Tap Space again to end the game'); }
+                return;
+            }
+            const k = e.key.toLowerCase();
+            if (k === 'h') { toast(toggleBio() ? 'Bio shown' : 'Bio hidden'); }
+            else if (k === 'i' || k === 'o') {
+                adjustTime(k === 'i' ? -60 : 60);
+                toast((k === 'i' ? 'Clock \u22121 min' : 'Clock +1 min') + ' \u00b7 ' + formatTime(Math.max(0, remainingSec())));
             }
         });
+        // Space on a focused button would otherwise "click" it when released
+        document.addEventListener('keyup', (e) => { if (e.code === 'Space' && !typing(e.target)) e.preventDefault(); });
 
         ['masterCode', 'teamName'].forEach(id => {
             $(id).addEventListener('keydown', function (e) {
@@ -1917,6 +2031,7 @@
         setInterval(tick, 250);
         tick();
 
+        applyVolume();
         $('lobbyTag').textContent = ' · LOBBY ' + LOBBY;
         document.title = 'Pursuit Control Center: Lobby ' + LOBBY;
         showAccount();
