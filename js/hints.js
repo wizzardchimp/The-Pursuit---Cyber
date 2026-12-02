@@ -60,7 +60,7 @@
       "Compare the card number on the server receipt with the two cards. Enter the name and last four digits from the matching card."
     ]},
     admin1: { title: 'Gather the evidence', hints: [
-      "Each answer is inside CashGrab. Visit tickets, crypto, messages and the database. Your entries are saved while you look.",
+      "Each answer is inside CashGrab. Use the links under the heading to open each page, then Back to Admin. Your entries are saved while you look.",
       "A ticket marked Sold is no longer for sale. Each message conversation is one row. For data, check every listing, including sold ones.",
       "Tickets: count those marked Listed. Crypto: use Held From Investors. Messages: count the conversations. Database: find the highest price in the list."
     ]},

@@ -105,7 +105,7 @@
   /* Remember what has been typed or picked, so players can go and check the app and come back. */
   function boxes(form) { return [].slice.call(form.querySelectorAll('input, select')); }
   function boxKey(b) { return b.type === 'checkbox' ? b.name + ':' + b.value : b.id; }
-  function keepEntries(form) {
+  function restoreEntries(form) {
     if (!state.draft) state.draft = {};
     boxes(form).forEach(function (b) {
       var k = boxKey(b);
@@ -113,7 +113,11 @@
         if (b.type === 'checkbox') b.checked = state.draft[k] === true; else b.value = state.draft[k];
       }
     });
+  }
+  function keepEntries(form) {
+    restoreEntries(form);
     function remember(ev) {
+      if (ev.target && ev.target.removeAttribute) ev.target.removeAttribute('aria-invalid');
       var b = ev.target;
       if (!b || !boxKey(b)) return;
       state.draft[boxKey(b)] = b.type === 'checkbox' ? b.checked : b.value;
@@ -159,7 +163,7 @@
       check: function () { return CONFIG.CARD_NAME.indexOf(letters(val('cName'))) > -1 && digits(val('cLast')) === CONFIG.CARD_LAST4; }
     },
     {
-      key: 'trace', title: 'Gather the evidence', intro: 'You are in. Search each part of CashGrab to answer these. You can go to CashGrab Home and back: your entries are saved.', button: 'Check the evidence',
+      key: 'trace', title: 'Gather the evidence', intro: 'You are in. Open each CashGrab page below to find the answers, then come back with Back to Admin. Your entries are saved.', button: 'Check the evidence',
       build: function () {
         return [
           field('Ticket Tout Hub: how many tickets are still for sale?', 'qTickets', { numeric: true, max: 3 }),
@@ -221,11 +225,50 @@
     nodes.forEach(function (n) { if (n) root.appendChild(n); });
     window.scrollTo(0, 0);
   }
-  function progress(i) {
+  var STEP_NAMES = ['Server verification', 'Gather the evidence', 'Protect the victims', 'Freeze the mule account', 'Seize the funds'];
+  var view = null;                       // a finished step being looked at again (null = the current step)
+  function viewStep(j) { view = j; render(); }
+  function progress(active, viewing) {
     var names = ['Verify', 'Evidence', 'Protect', 'Freeze', 'Seize'];
     return el('ol', { class: 'steps' }, names.map(function (n, j) {
-      return el('li', { class: j < i ? 'ok' : (j === i ? 'now' : '') , text: n });
+      var here = (viewing === undefined || viewing === null) ? j === active : j === viewing;
+      var li = el('li', { class: here ? 'now' : (j < active ? 'ok' : '') });
+      if ((j < active || (viewing !== undefined && viewing !== null && j === active)) && !here) {      // finished steps; and, when reviewing, the current one
+        var b = el('button', { type: 'button', 'aria-label': 'Look at ' + STEP_NAMES[j] + ' again', text: n });
+        b.addEventListener('click', function () { viewStep(j); });
+        li.appendChild(b);
+      } else li.textContent = n;
+      return li;
     }));
+  }
+  // what was typed or picked in a finished step, read back from the saved entries
+  function answersFor(j) {
+    var box = el('div', {}, STEPS[j].build());
+    restoreEntries(box);
+    var rows = [];
+    [].slice.call(box.querySelectorAll('label.f')).forEach(function (l) {
+      var inp = l.querySelector('input, select');
+      var v = inp.tagName === 'SELECT' ? (inp.selectedIndex > 0 ? inp.options[inp.selectedIndex].text : '') : inp.value;
+      rows.push([l.querySelector('span').textContent, v]);
+    });
+    [].slice.call(box.querySelectorAll('fieldset')).forEach(function (fs) {
+      var picked = [].slice.call(fs.querySelectorAll('input:checked')).map(function (c) { return c.parentNode.textContent; });
+      rows.push([fs.querySelector('legend').textContent, picked.join(' · ')]);
+    });
+    return rows;
+  }
+  function recapScreen(j) {
+    var l = LESSONS[STEPS[j].key];
+    var back = el('button', { type: 'button', class: 'go', text: 'Back to ' + STEP_NAMES[state.step] });
+    back.addEventListener('click', function () { view = null; render(); });
+    show([
+      progress(state.step, j),
+      el('h2', { text: STEPS[j].title }),
+      el('p', { class: 'intro', text: 'You have done this step. This is what you entered.' }),
+      el('div', { class: 'recap' }, answersFor(j).map(function (r) { return el('div', { class: 'ans' }, [el('small', { text: r[0] }), el('b', { text: r[1] || '—' })]); })),
+      el('div', { class: 'lesson' }, [el('h2', { text: l[0] }), el('p', { text: l[1] })]),
+      back
+    ]);
   }
 
   var lockTimer = null;
@@ -253,17 +296,31 @@
     form.addEventListener('submit', function (ev) {
       ev.preventDefault();
       if (locked()) return;
-      var empty = [].slice.call(form.querySelectorAll('input[type="text"], select')).some(function (f) { return !f.value.trim(); });
-      if (empty) { msg.className = 'msg bad'; msg.textContent = 'Fill in every box first.'; return; }
+      var blanks = [].slice.call(form.querySelectorAll('input[type="text"], select')).filter(function (f) { return !f.value.trim(); });
+      if (blanks.length) {
+        blanks.forEach(function (f) { f.setAttribute('aria-invalid', 'true'); });
+        msg.className = 'msg bad'; msg.textContent = 'Fill in every box first.';
+        blanks[0].focus();
+        try { blanks[0].scrollIntoView({ block: 'center' }); } catch (e) {}
+        return;
+      }
       if (!s.check()) { penalise(msg, 'Something there isn’t right.'); watchLock(btn, s.button); return; }
       state.step = i + 1; save();
       lessonScreen(i);
     });
     keepEntries(form);
+    var where = null;
+    if (s.key === 'trace') {
+      where = el('div', { class: 'where' }, [el('small', { text: 'Look in (your answers are saved):' }), el('div', {}, [
+        ['Ticket Tout Hub', 'cashgrab-tickets.html'], ['Crypto Cash Hub', 'cashgrab-crypto.html'],
+        ['myMessage', 'mymessage.html'], ['Details Database', 'cashgrab-database.html']
+      ].map(function (p) { return el('a', { href: p[1], text: p[0] + ' ›' }); }))]);
+    }
     show([
       i > 0 ? progress(i) : null,
       el('h2', { text: s.title }),
       el('p', { class: 'intro', text: s.intro }),
+      where,
       form
     ]);
     if (locked()) watchLock(btn, s.button);
@@ -470,8 +527,9 @@
     try {
       if (state.closed) takedownScreen();
       else if (state.step >= 5) seizedScreen();
-      else if (state.step === 4) seizeScreen();
-      else stepScreen(state.step);
+      else if (view !== null && view >= 0 && view < state.step) recapScreen(view);
+      else if (state.step === 4) { view = null; seizeScreen(); }
+      else { view = null; stepScreen(state.step); }
     } catch (e) { failed(); }
   }
   // if anything still goes wrong the page says so, and offers a way out, instead of staying blank
