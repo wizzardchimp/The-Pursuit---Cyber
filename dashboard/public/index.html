@@ -189,6 +189,7 @@
             padding: 0 0.8rem; background: transparent; border: 0; border-radius: 4px; cursor: pointer; text-align: left;
             font-family: 'Barlow Condensed', sans-serif; font-size: 1.1rem; font-weight: 600; letter-spacing: 0.06rem; text-transform: uppercase; color: var(--text-base);
         }
+        a.mi { text-decoration: none; box-sizing: border-box; }
         .mi:hover, .mi:focus-visible { background: var(--orange-lo); color: var(--orange); outline: none; }
         .mi.danger { color: var(--red); }
         .mi.danger:hover { background: var(--red-lo); color: var(--red); }
@@ -948,6 +949,7 @@
                 </div>
                 <button class="mi" id="fullBtn" role="menuitem"><span>Full screen</span><kbd>F</kbd></button>
                 <button class="mi" id="adminBtn" role="menuitem"><span>Admin mode</span><kbd>Shift A</kbd></button>
+                <a class="mi" id="changeLobbyItem" href="/?pick=1" role="menuitem"><span>Change lobby</span></a>
                 <div class="sep admin-only"></div>
                 <button class="mi danger admin-only" id="resetBtn" role="menuitem"><span>Reset this lobby</span></button>
             </div>
@@ -969,7 +971,7 @@
                     <div class="seize-foot">
                         <span class="seize-status" id="seizeStatus" role="status">Connecting…</span>
                         <span>
-                            <a class="mini-btn" href="/" id="lobbiesLink">Change code</a>
+                            <a class="mini-btn" href="/?pick=1" id="lobbiesLink">Change lobby</a>
                             <button class="mini-btn admin-only" id="newAccountBtn">New account</button>
                             <button class="mini-btn admin-only" id="closeLobbyBtn">Close lobby</button>
                             <button class="mini-btn" id="backupBtn">Backup code</button>
@@ -1092,7 +1094,8 @@
         // this page is one of the two lobbies (/lobby/1 or /lobby/2); each keeps its own timer and teams
         const LOBBY = (location.pathname.match(/\/lobby\/([12])/) || [0, 1])[1] | 0;
         const STORAGE_KEY = 'pursuit-cyber-leaderboard-v2-lobby' + LOBBY;
-        const CODE_KEY = 'pursuit-lobby-code-' + LOBBY;   // the lobby code, kept only in this browser
+        const FAC_KEY = 'pursuit-facilitator-code';        // the facilitator code, kept only in this browser
+        const MINE_KEY = 'pursuit-lobby-mine-' + LOBBY;    // marks which session of this lobby was started from this browser
         const HINT_PENALTY = 60;                          // seconds added per hint
         const WRONG_PENALTY = 30;                         // seconds added per wrong answer
 
@@ -1589,10 +1592,17 @@
         /* ===========================
            Live entries from players' phones
            =========================== */
-        function lobbyCode() { try { return localStorage.getItem(CODE_KEY) || ''; } catch (e) { return ''; } }
+        function lobbyCode() { try { return localStorage.getItem(FAC_KEY) || ''; } catch (e) { return ''; } }
         function goWelcome(why) {
-            if (why === 'code') { try { localStorage.removeItem(CODE_KEY); } catch (e) {} }
-            location.replace('/?lobby=' + LOBBY + (why ? '&why=' + why : ''));
+            if (why === 'code') { try { localStorage.removeItem(FAC_KEY); } catch (e) {} }
+            // a wrong code goes back to the code box; anything else goes straight to the choice of lobby
+            location.replace(why === 'code' || !why ? '/' + (why ? '?why=' + why : '') : '/?pick=1&why=' + why);
+        }
+        // this screen tells the welcome page where the game is, so each lobby can show its status
+        function statusQuery() {
+            const phase = !state.started ? 'waiting' : state.expired ? 'ended' : clockRunning() ? 'running' : 'paused';
+            const rem = Math.max(-86400, Math.min(86400, remainingSec()));
+            return '?phase=' + phase + '&rem=' + rem + '&teams=' + Math.min(99, state.teams.length);
         }
         function setStatus(text, kind) {
             const el = $('seizeStatus');
@@ -1615,6 +1625,7 @@
         }
         function showError(e) {
             if (e.message === 'code') return goWelcome('code');
+            if (e.message === 'taken') return goWelcome('taken');
             if (e.message === 'slow') return setStatus('● Too many tries: wait a minute', 'bad');
             setStatus('● Offline: retrying', 'bad');
         }
@@ -1626,12 +1637,13 @@
             try {
                 let data;
                 try {
-                    data = await api('/join', { method: 'POST', body: JSON.stringify({ code: lobbyCode() }) });
+                    data = await api('/join', { method: 'POST', body: '{}' });
                 } catch (e) {
                     if (e.message !== 'empty') throw e;
-                    // the service restarted and forgot this lobby: open it again with the same code and account number
-                    data = await api('/create', { method: 'POST', body: JSON.stringify({ code: lobbyCode(), restore: state.account }) });
+                    // the service restarted and forgot this lobby: open it again with the same account number
+                    data = await api('/create', { method: 'POST', body: JSON.stringify({ restore: state.account }) });
                 }
+                try { localStorage.setItem(MINE_KEY, String(data.startedAt)); } catch (e) {}
                 if (data.account !== state.account) state.seen = [];
                 state.account = data.account;
                 save();
@@ -1648,7 +1660,7 @@
             polling = true;
             const asked = state.account;
             try {
-                const data = await api('/results');
+                const data = await api('/results' + statusQuery());
                 if (asked !== state.account) return;                  // a new account was made while waiting
                 if (data.account !== asked) {                          // another tab of this lobby pressed New account
                     state.account = data.account; state.seen = []; save(); showAccount();
@@ -1865,11 +1877,11 @@
             } catch (e) { showError(e); }
         });
         $('closeLobbyBtn').addEventListener('click', async () => {
-            if (!confirm('CLOSE THIS LOBBY?\n\nThe code stops working and the lobby is free for someone else. Teams on this screen are cleared.')) return;
+            if (!confirm('CLOSE THIS LOBBY?\n\nThe lobby is freed for someone else to use. Teams on this screen are cleared.')) return;
             try { await api('/close', { method: 'POST', body: '{}' }); }
             catch (e) { if (e.message !== 'empty' && e.message !== 'code') { showError(e); return; } }
-            try { localStorage.removeItem(STORAGE_KEY); localStorage.removeItem(CODE_KEY); } catch (e) {}
-            location.replace('/');
+            try { localStorage.removeItem(STORAGE_KEY); localStorage.removeItem(MINE_KEY); } catch (e) {}
+            location.replace('/?pick=1&why=gone');
         });
         $('backupBtn').addEventListener('click', () => $('authBox').classList.toggle('show'));
 

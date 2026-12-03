@@ -1,10 +1,11 @@
-/* Pursuit dashboard: a welcome page with two lobbies, the room leaderboard (public/), and the service that
-   passes "funds seized" entries from players' phones to the right lobby.
+/* Pursuit dashboard: a facilitator welcome page (one code, then a choice of two lobbies), the room leaderboard
+   (public/), and the service that passes "funds seized" entries from players' phones to the right lobby.
    No dependencies. Stores only team name, hint count, wrong-answer count and arrival time, in memory.
    Settings (environment variables, all optional):
-     PORT             default 8787
-     FACILITATOR_KEY  owner key (12+ characters). Lets you free a lobby whose code was forgotten.
-     DATA_FILE        keeps the lobbies across restarts */
+     PORT              default 8787
+     FACILITATOR_CODE  the code facilitators type on the welcome page (default ROCU)
+     FACILITATOR_KEY   owner key (12+ characters). Lets you free a lobby from "Owner options" on the welcome page.
+     DATA_FILE         keeps the lobbies across restarts */
 'use strict';
 const http = require('http');
 const fs = require('fs');
@@ -12,23 +13,23 @@ const path = require('path');
 const crypto = require('crypto');
 
 const PORT = Number(process.env.PORT) || 8787;
+const ACCESS_CODE = (process.env.FACILITATOR_CODE || 'ROCU').trim();
 const OWNER_KEY = (process.env.FACILITATOR_KEY || '').length >= 12 ? process.env.FACILITATOR_KEY : '';
 const DATA_FILE = process.env.DATA_FILE || '';
 const LOBBIES = 2;
-const MIN_CODE = 4, MAX_CODE = 40;
 const MAX_ENTRIES = 40;
-const IDLE_MS = 3 * 3600e3;          // a lobby nobody has looked at for 3 hours is freed
+const IDLE_MS = 3 * 3600e3;          // a lobby whose room screen has been closed for 3 hours is freed
 const LIMIT_PER_MINUTE = 90;         // per network: a whole room can share one address
 const BAD_CODES_PER_MINUTE = 12;     // wrong codes per network
-if (!OWNER_KEY) console.warn('FACILITATOR_KEY not set (or under 12 characters): a lobby with a forgotten code can only be freed by waiting.');
+const PHASES = ['waiting', 'running', 'paused', 'ended'];
 
-/* lobbies: id -> null | { salt, hash, account, createdAt, lastSeen, nextId, entries: [] } */
+/* lobbies: id -> null | { account, createdAt, lastSeen, nextId, entries: [], status: null | { phase, rem, teams, at } } */
 const lobbies = {};
 for (let i = 1; i <= LOBBIES; i++) lobbies[i] = null;
 if (DATA_FILE) {
     try {
         const saved = JSON.parse(fs.readFileSync(DATA_FILE, 'utf8'));
-        for (let i = 1; i <= LOBBIES; i++) if (saved && saved[i] && saved[i].hash) lobbies[i] = saved[i];
+        for (let i = 1; i <= LOBBIES; i++) if (saved && saved[i] && saved[i].account) lobbies[i] = { ...saved[i], status: saved[i].status || null };
     } catch (e) {}
 }
 function persist() {
@@ -44,17 +45,14 @@ const allLobbies = () => Object.keys(lobbies).map((id) => ({ id: Number(id), l: 
 
 const normTeam = (t) => t.toLowerCase().replace(/[^a-z0-9]/g, '');
 const normCode = (c) => String(c).trim().toLowerCase();          // capitals and stray spaces never lock anyone out
-function hashCode(code, salt) { return crypto.scryptSync(normCode(code), salt, 32).toString('hex'); }
-function codeMatches(l, code) {
-    if (typeof code !== 'string' || !code) return false;
-    const a = Buffer.from(hashCode(code, l.salt), 'hex'), b = Buffer.from(l.hash, 'hex');
-    return crypto.timingSafeEqual(a, b);
+function same(a, b) {
+    const x = Buffer.from(a), y = Buffer.from(b);
+    return x.length === y.length && crypto.timingSafeEqual(x, y);
 }
-function isOwner(token) {
-    if (!OWNER_KEY || typeof token !== 'string') return false;
-    const a = Buffer.from(token), b = Buffer.from(OWNER_KEY);
-    return a.length === b.length && crypto.timingSafeEqual(a, b);
-}
+const isFacilitator = (token) => typeof token === 'string' && token !== '' && same(normCode(token), normCode(ACCESS_CODE));
+const isOwner = (token) => !!OWNER_KEY && typeof token === 'string' && same(token, OWNER_KEY);
+const bearer = (req) => String(req.headers.authorization || '').replace(/^Bearer /, '');
+
 function accountInUse(acct) { return allLobbies().some(({ l }) => l && l.account === acct); }
 function newAccount() {
     for (;;) {
@@ -62,12 +60,10 @@ function newAccount() {
         if (!accountInUse(a)) return a;
     }
 }
-function makeLobby(code, restoreAccount) {
-    const salt = crypto.randomBytes(16).toString('hex');
+function makeLobby(restoreAccount) {
     const account = restoreAccount && /^00\d{6}$/.test(restoreAccount) && !accountInUse(restoreAccount) ? restoreAccount : newAccount();
-    return { salt, hash: hashCode(code, salt), account, createdAt: Date.now(), lastSeen: Date.now(), nextId: Date.now(), entries: [] };
+    return { account, createdAt: Date.now(), lastSeen: Date.now(), nextId: Date.now(), entries: [], status: null };
 }
-const bearer = (req) => String(req.headers.authorization || '').replace(/^Bearer /, '');
 
 const hits = new Map();
 function count(req, bucket) {
@@ -143,8 +139,20 @@ function serveFile(req, res, route) {
     return true;
 }
 
+/* What the welcome page shows for each lobby. The room screen reports its state on every check. */
+function lobbyCard(id, l, now) {
+    if (!l) return { id, inUse: false };
+    const s = l.status;
+    return {
+        id, inUse: true, startedAt: l.createdAt, startedAgoMs: now - l.createdAt,
+        room: s ? { phase: s.phase, rem: s.rem, teams: s.teams, beatAgeMs: now - s.at } : null,
+        teams: s ? s.teams : l.entries.length
+    };
+}
+
 const server = http.createServer(async (req, res) => {
-    const route = req.url.split('?')[0].replace(/(.)\/$/, '$1');
+    const url = new URL(req.url, 'http://localhost');
+    const route = url.pathname.replace(/(.)\/$/, '$1');
     if (req.method === 'OPTIONS') return reply(res, 204);
     if (req.method === 'GET' && route === '/health') return reply(res, 200, { ok: true });
     if ((req.method === 'GET' || req.method === 'HEAD') && serveFile(req, res, route)) return;
@@ -170,61 +178,56 @@ const server = http.createServer(async (req, res) => {
         return reply(res, 200, { ok: true, team });
     }
 
-    /* Welcome page: which lobbies are free (nothing else is revealed) */
-    if (req.method === 'GET' && route === '/api/lobbies') {
-        return reply(res, 200, { lobbies: allLobbies().map(({ id, l }) => ({ id, inUse: !!l })) });
-    }
-
-    /* Welcome page: one code. A code already in use opens that lobby; a new code starts one, but only once confirmed
-       (so a typo can't quietly take a lobby). Both failures count against the wrong-code limit. */
-    if (req.method === 'POST' && route === '/api/enter') {
-        if (blocked(req, 'badcode', BAD_CODES_PER_MINUTE)) return reply(res, 429, { error: 'slow' });
-        const b = await readJson(req);
-        if (!b || typeof b.code !== 'string' || !b.code.trim() || b.code.length > MAX_CODE + 10) return reply(res, 400, { error: 'bad' });
-        const mine = allLobbies().find(({ l }) => l && codeMatches(l, b.code));
-        if (mine) { mine.l.lastSeen = Date.now(); return reply(res, 200, { lobby: mine.id, account: mine.l.account, created: false }); }
-        count(req, 'badcode');
-        const free = allLobbies().find(({ l }) => !l);
-        if (!free) return reply(res, 403, { error: 'code' });
-        if (b.code.trim().length < MIN_CODE) return reply(res, 400, { error: 'short' });
-        if (b.confirm !== true) return reply(res, 404, { error: 'new' });
-        lobbies[free.id] = makeLobby(b.code, null);
-        persist();
-        return reply(res, 201, { lobby: free.id, account: lobbies[free.id].account, created: true });
-    }
-
-    const m = /^\/api\/lobbies\/([12])\/(create|join|results|account|close)$/.exec(route);
-    if (!m) return reply(res, 404, { error: 'not found' });
-    const id = Number(m[1]), action = m[2];
-    const l = lobby(id);
-    const b = req.method === 'POST' ? await readJson(req) : {};
-    if (req.method !== (action === 'results' ? 'GET' : 'POST') || !b) return reply(res, 400, { error: 'bad' });
-
-    const wrongCode = () => { count(req, 'badcode'); return reply(res, 403, { error: 'code' }); };
-    const goodCode = (code) => l && codeMatches(l, code);
-
-    if (action === 'create') {
-        if (typeof b.code !== 'string' || b.code.trim().length < MIN_CODE || b.code.trim().length > MAX_CODE) return reply(res, 400, { error: 'short' });
-        if (l) return reply(res, 409, { error: 'taken' });
-        lobbies[id] = makeLobby(b.code, b.restore);
-        persist();
-        return reply(res, 201, { account: lobbies[id].account });
-    }
-
+    /* Facilitators: everything below needs the facilitator code */
+    const m = /^\/api\/lobbies(?:\/([12])\/(create|join|results|account|close))?$/.exec(route);
+    if (route !== '/api/access' && !m) return reply(res, 404, { error: 'not found' });
     if (blocked(req, 'badcode', BAD_CODES_PER_MINUTE)) return reply(res, 429, { error: 'slow' });
-    if (!l) return reply(res, 404, { error: 'empty' });
+    const deny = () => { count(req, 'badcode'); return reply(res, 403, { error: 'code' }); };
 
-    if (action === 'close' && isOwner(bearer(req))) {
+    if (route === '/api/access') {                   // the welcome page checks the code here
+        if (req.method !== 'POST') return reply(res, 405, { error: 'bad' });
+        const b = await readJson(req);
+        if (!b || !isFacilitator(typeof b.code === 'string' ? b.code : '')) return deny();
+        return reply(res, 200, { ok: true });
+    }
+
+    const token = bearer(req);
+    if (!m[1]) {                                     // the two lobbies and their status
+        if (req.method !== 'GET') return reply(res, 405, { error: 'bad' });
+        if (!isFacilitator(token)) return deny();
+        const now = Date.now();
+        return reply(res, 200, { lobbies: allLobbies().map(({ id, l }) => lobbyCard(id, l, now)) });
+    }
+
+    const id = Number(m[1]), action = m[2];
+    if (req.method !== (action === 'results' ? 'GET' : 'POST')) return reply(res, 405, { error: 'bad' });
+    const b = req.method === 'POST' ? await readJson(req) : {};
+    if (!b) return reply(res, 400, { error: 'bad' });
+    const l = lobby(id);
+
+    if (action === 'close' && isOwner(token)) {      // the owner key can free any lobby
+        if (!l) return reply(res, 404, { error: 'empty' });
         lobbies[id] = null; persist();
         return reply(res, 200, { ok: true });
     }
-    const code = action === 'join' ? b.code : bearer(req);
-    if (!goodCode(code)) return wrongCode();
+    if (!isFacilitator(token)) return deny();
+
+    if (action === 'create') {
+        if (l) return reply(res, 409, { error: 'taken' });
+        lobbies[id] = makeLobby(b.restore);          // "restore" re-opens a lobby the service forgot, with its old number
+        persist();
+        return reply(res, 201, { account: lobbies[id].account, startedAt: lobbies[id].createdAt });
+    }
+    if (!l) return reply(res, 404, { error: 'empty' });
     l.lastSeen = Date.now();
 
-    if (action === 'join') return reply(res, 200, { account: l.account });
+    if (action === 'join') return reply(res, 200, { account: l.account, startedAt: l.createdAt });
     if (action === 'results') {
-        const now = Date.now();
+        const now = Date.now(), q = url.searchParams;
+        const phase = q.get('phase'), rem = Number(q.get('rem')), teams = Number(q.get('teams'));
+        if (PHASES.includes(phase) && q.has('rem') && q.has('teams') && Number.isInteger(rem) && Math.abs(rem) <= 86400 && Number.isInteger(teams) && teams >= 0 && teams <= 99) {
+            l.status = { phase, rem, teams, at: now };      // the room screen's own report of where the game is
+        }
         return reply(res, 200, { account: l.account, entries: l.entries.map((e) => ({ id: e.id, team: e.team, hints: e.hints, wrong: e.wrong, ageMs: now - e.at })) });
     }
     if (action === 'account') {          // a fresh seizure account for the next group; teams already on the board stay on the screen

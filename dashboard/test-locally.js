@@ -62,8 +62,8 @@ PURSUIT FINALE - LOCAL TEST (nothing here is live)
 
 1. Room screen (on this Mac)
    http://127.0.0.1:${SERVICE_PORT}/
-   Pick Lobby 1 and set a code (4 characters or more), then press START GAME.
-   A second browser window can use Lobby 2 with a different code.
+   Enter the facilitator code (ROCU unless you changed it), then choose Lobby 1 or Lobby 2 and press START GAME.
+   A second browser window (use http://localhost instead of 127.0.0.1) can take the other lobby.
    Owner key, if you want to free a lobby: ${key}
 
 2. Players' game

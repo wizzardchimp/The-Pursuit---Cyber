@@ -11,7 +11,8 @@
 :root{--bg:#141824;--panel:#1e2335;--card:#262b40;--input:#2f3550;--line:#3d4568;--dim:#7a82a8;--muted:#b4bbd8;--text:#e6e9f2;--orange:#f26419;--red:#ff6b6b;--green:#4ad28a;--gold:#d4a017}
 *{margin:0;padding:0;box-sizing:border-box}
 body{font-family:'Barlow',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;padding:clamp(16px,4vw,48px);display:flex;flex-direction:column;align-items:center}
-.wrap{width:100%;max-width:520px;margin-top:clamp(0px,8vh,90px)}
+.wrap{width:100%;max-width:560px;margin-top:clamp(0px,6vh,70px);transition:max-width .2s}
+.wrap.wide{max-width:900px}
 h1{font-family:'Barlow Condensed',sans-serif;font-size:clamp(1.8rem,6vw,2.6rem);font-weight:800;letter-spacing:.3rem;text-transform:uppercase;display:flex;align-items:center;gap:.8rem}
 h1::before{content:'';flex:none;width:6px;height:1.1em;background:var(--orange);border-radius:2px;box-shadow:0 0 10px rgba(242,100,25,.45)}
 .sub{color:var(--muted);letter-spacing:.2rem;text-transform:uppercase;font-size:.85rem;margin:.5rem 0 1.6rem 1.4rem}
@@ -27,42 +28,60 @@ button:hover{background:#ff7a2d}
 button.ghost{background:transparent;color:var(--text);border:1px solid var(--dim);margin-top:.7rem}
 button.ghost:hover{border-color:var(--orange)}
 button:disabled{opacity:.5;cursor:default}
+button.link{width:auto;background:none;color:var(--muted);font:500 1rem 'Barlow',sans-serif;letter-spacing:.04rem;text-transform:none;text-decoration:underline;padding:.4rem 0;margin-top:1rem}
 .msg{min-height:1.3rem;font-size:1rem;color:var(--red);margin-bottom:.7rem}
 .hint{font-size:.95rem;color:var(--dim);margin-top:1rem}
-.ask{display:none;border-top:1px solid var(--line);margin-top:1.2rem;padding-top:1.2rem}
-.ask.show{display:block}
-.ask p{color:var(--text);font-size:1.1rem;margin-bottom:1rem}
+.lead{font-size:1.15rem;color:var(--text);margin:0 0 1.3rem 1.4rem;max-width:60ch}
+.lead b{color:var(--orange);font-weight:600}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,380px),1fr));gap:20px}
+.lobby{background:var(--panel);border:1px solid var(--line);border-top:4px solid var(--green);border-radius:6px;padding:1.6rem;box-shadow:0 8px 32px rgba(0,0,0,.5);display:flex;flex-direction:column}
+.lobby.used{border-top-color:var(--gold)}
+.lobby.mine{box-shadow:0 0 0 2px var(--orange),0 8px 32px rgba(0,0,0,.5)}
+.top{display:flex;justify-content:space-between;align-items:center;gap:1rem;margin-bottom:.4rem}
+.lobby h2{font-family:'Barlow Condensed',sans-serif;font-size:2.2rem;letter-spacing:.2rem;text-transform:uppercase}
+.pill{font-family:'Barlow Condensed',sans-serif;font-size:1.05rem;font-weight:700;letter-spacing:.14rem;text-transform:uppercase;padding:.2rem .8rem;border-radius:3px;border:1px solid;white-space:nowrap}
+.pill.free{color:var(--green);border-color:var(--green)}.pill.in{color:var(--gold);border-color:var(--gold)}
+.yours{font-family:'Barlow Condensed',sans-serif;font-size:.95rem;letter-spacing:.14rem;text-transform:uppercase;color:var(--orange);margin-bottom:.6rem}
+.facts{list-style:none;margin:.6rem 0 1.3rem;flex:1}
+.facts li{display:flex;justify-content:space-between;gap:1rem;padding:.55rem 0;border-bottom:1px solid var(--line);font-size:1.05rem}
+.facts li span{color:var(--muted);letter-spacing:.06rem}
+.facts li b{font-weight:500;text-align:right}
+.facts li b.good{color:var(--green)}.facts li b.warn{color:var(--gold)}
+.facts.empty{color:var(--muted);font-size:1.1rem;padding:.6rem 0}
+.confirm{border:1px solid var(--gold);border-left-width:4px;border-radius:6px;padding:1rem;margin-top:.2rem;background:rgba(212,160,23,.08)}
+.confirm p{margin-bottom:.9rem;font-size:1.05rem}
 details{margin-top:2rem;color:var(--dim);font-size:.95rem}
 summary{cursor:pointer;letter-spacing:.1rem}
-details .box{margin-top:.8rem}
+details .box{margin-top:.8rem;max-width:420px}
 select{width:100%;font:500 1.1rem 'Barlow',sans-serif;padding:.7rem;background:var(--input);color:#fff;border:1px solid var(--line);border-radius:4px;margin-bottom:.8rem}
+[hidden]{display:none !important}
 </style>
 </head>
 <body>
-<div class="wrap">
+<div class="wrap" id="wrap">
     <h1>Pursuit Control Center</h1>
-    <div class="sub">Facilitator access</div>
+    <div class="sub" id="sub">Facilitator access</div>
     <div id="note" class="note" style="display:none"></div>
 
-    <form class="card" id="enterForm" method="post" action="/" autocomplete="on">
+    <form class="card" id="accessForm" method="post" action="/" autocomplete="on">
         <input class="user" type="text" name="username" value="Pursuit facilitator" autocomplete="username" tabindex="-1" aria-hidden="true" readonly>
-        <label for="code">Your code</label>
+        <label for="code">Facilitator code</label>
         <input id="code" name="password" type="password" autocomplete="current-password" autocapitalize="off" autocorrect="off" spellcheck="false" maxlength="40" autofocus>
         <div class="msg" id="msg" role="status"></div>
-        <button type="submit" id="enterBtn">Enter</button>
-
-        <div class="ask" id="ask" role="alert">
-            <p>No session uses this code yet. Start a new one with it?</p>
-            <button type="button" id="startNew">Start a new session</button>
-            <button type="button" class="ghost" id="tryAgain">Try again</button>
-        </div>
-        <div class="hint" id="free"></div>
+        <button type="submit" id="enterBtn">Continue</button>
+        <div class="hint">You will then choose one of two lobbies.</div>
     </form>
+
+    <section id="pick" hidden>
+        <p class="lead">There are <b>two lobbies</b>, so two groups can run at the same time. Choose the one for your session.</p>
+        <div class="grid" id="lobbies" aria-live="polite"></div>
+        <button class="link" id="signOut" type="button">Use a different code</button>
+    </section>
 
     <details>
         <summary>Owner options</summary>
         <div class="box">
-            <p style="margin:0 0 .8rem">Free a lobby whose code was forgotten. This needs the owner key from your Railway settings.</p>
+            <p style="margin:0 0 .8rem">Free a lobby that is stuck, for example if a screen was left running. This needs the owner key from your Railway settings.</p>
             <label for="ownerLobby">Lobby</label>
             <select id="ownerLobby"><option value="1">Lobby 1</option><option value="2">Lobby 2</option></select>
             <label for="ownerKey">Owner key</label>
@@ -75,81 +94,189 @@ select{width:100%;font:500 1.1rem 'Barlow',sans-serif;padding:.7rem;background:v
 <script>
 (function () {
     'use strict';
+    var FAC_KEY = 'pursuit-facilitator-code';            // the facilitator code, kept only in this browser
     var $ = function (id) { return document.getElementById(id); };
     var params = new URLSearchParams(location.search);
-    var pending = '';
+    var code = '', timer = null, cardEls = {};
 
-    function show(text) { $('msg').textContent = text; }
-    function post(path, body, token) {
+    function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; }
+    function note(text, bad) { var n = $('note'); n.className = 'note' + (bad ? ' bad' : ''); n.style.display = text ? 'block' : 'none'; n.textContent = text || ''; }
+    function call(method, path, body, token) {
         var h = { 'Content-Type': 'application/json' };
-        if (token) h.Authorization = 'Bearer ' + token;
-        return fetch(path, { method: 'POST', headers: h, body: JSON.stringify(body || {}) })
+        h.Authorization = 'Bearer ' + (token === undefined ? code : token);
+        return fetch(path, { method: method, headers: h, body: method === 'POST' ? JSON.stringify(body || {}) : undefined, cache: 'no-store' })
             .then(function (r) { return r.json().catch(function () { return {}; }).then(function (b) { return { status: r.status, body: b }; }); });
     }
-    function go(code, result) {
-        try {
-            localStorage.setItem('pursuit-lobby-code-' + result.body.lobby, code);
-            // a brand-new lobby starts with a clean screen
-            if (result.body.created) localStorage.removeItem('pursuit-cyber-leaderboard-v2-lobby' + result.body.lobby);
-        } catch (e) {}
-        location.assign('/lobby/' + result.body.lobby);
+    function mineKey(n) { return 'pursuit-lobby-mine-' + n; }
+    function isMine(lb) { try { return localStorage.getItem(mineKey(lb.id)) === String(lb.startedAt); } catch (e) { return false; } }
+    function enter(n, startedAt) {
+        try { localStorage.setItem(FAC_KEY, code); localStorage.setItem(mineKey(n), String(startedAt)); } catch (e) {}
+        location.assign('/lobby/' + n);
     }
-    function busy(on) { $('enterBtn').disabled = on; $('startNew').disabled = on; }
-    function closeAsk() { $('ask').classList.remove('show'); pending = ''; }
 
-    $('enterForm').addEventListener('submit', function (e) {
+    /* ---- time words ---- */
+    function ago(ms) {
+        var s = Math.max(0, Math.round(ms / 1000));
+        if (s < 15) return 'just now';
+        if (s < 90) return s + ' seconds ago';
+        var m = Math.round(s / 60);
+        if (m < 90) return m + ' min ago';
+        return Math.round(m / 60) + ' h ago';
+    }
+    function clock(sec) { sec = Math.max(0, Math.round(sec)); return Math.floor(sec / 60) + ':' + ('0' + (sec % 60)).slice(-2); }
+
+    /* ---- what each lobby says about itself ---- */
+    function facts(lb, fetchedAt) {
+        var ul = el('ul', 'facts'), age = Date.now() - fetchedAt;
+        function row(label, value, cls) { var li = el('li'); li.appendChild(el('span', '', label)); li.appendChild(el('b', cls || '', value)); ul.appendChild(li); }
+        var r = lb.room;
+        if (!r) {
+            row('Game', 'Not started');
+            row('Room screen', 'Not open yet', 'warn');
+        } else {
+            var beat = r.beatAgeMs + age, live = beat < 15000;
+            var game = r.phase === 'waiting' ? 'Waiting to start'
+                : r.phase === 'running' ? (live ? 'Running, ' + clock(r.rem - beat / 1000) + ' left' : 'Was running (' + clock(r.rem) + ' left then)')
+                : r.phase === 'paused' ? 'Paused, ' + clock(r.rem) + ' left'
+                : 'Finished';
+            row('Game', game, r.phase === 'running' && live ? 'good' : '');
+            row('Teams on the board', String(r.teams));
+            row('Room screen', live ? 'Connected now' : 'Closed ' + ago(beat), live ? 'good' : 'warn');
+        }
+        row('Started', ago(lb.startedAgoMs + age));
+        return ul;
+    }
+
+    function summary(lb, fetchedAt) {            // one line for the "are you sure" box
+        var r = lb.room;
+        if (!r) return 'Its room screen is not open yet.';
+        var live = r.beatAgeMs + (Date.now() - fetchedAt) < 15000;
+        return (r.phase === 'running' ? 'A game is running. ' : r.phase === 'ended' ? 'A game has finished. ' : r.phase === 'paused' ? 'A game is paused. ' : 'It is waiting to start. ')
+            + r.teams + (r.teams === 1 ? ' team is' : ' teams are') + ' on the board. '
+            + (live ? 'The room screen is connected right now.' : 'The room screen was last open ' + ago(r.beatAgeMs + (Date.now() - fetchedAt)) + '.');
+    }
+
+    /* The cards are built once per lobby state; every refresh only updates the status text in place,
+       so a button is never replaced while someone is tapping it. */
+    function buildCard(lb, fetchedAt) {
+        var n = lb.id, mine = lb.inUse && isMine(lb);
+        var card = el('div', 'lobby' + (lb.inUse ? ' used' : '') + (mine ? ' mine' : ''));
+        var top = el('div', 'top');
+        top.appendChild(el('h2', '', 'Lobby ' + n));
+        top.appendChild(el('span', 'pill ' + (lb.inUse ? 'in' : 'free'), lb.inUse ? 'In use' : 'Free'));
+        card.appendChild(top);
+        if (mine) card.appendChild(el('div', 'yours', 'Your session'));
+        if (lb.inUse) card.appendChild(facts(lb, fetchedAt));
+        else card.appendChild(el('div', 'facts empty', 'Nobody is using this lobby. Start a new session here.'));
+        var msg = el('div', 'msg'); msg.id = 'msg' + n; msg.setAttribute('role', 'status');
+        var go = el('button', '', !lb.inUse ? 'Use Lobby ' + n : (mine ? 'Resume Lobby ' + n : 'Join Lobby ' + n)); go.type = 'button';
+        card.appendChild(msg);
+
+        go.addEventListener('click', function () {
+            go.disabled = true; msg.textContent = '';
+            if (!lb.inUse) {
+                call('POST', '/api/lobbies/' + n + '/create', {}).then(function (r) {
+                    if (r.status === 201) return enter(n, r.body.startedAt);
+                    go.disabled = false;
+                    if (r.status === 403) return backToCode('Your code was not accepted. Enter it again.');
+                    msg.textContent = r.status === 409 ? 'Someone has just started this lobby.' : 'Something went wrong. Try again.';
+                    refresh();
+                }, function () { go.disabled = false; msg.textContent = 'Can’t reach the dashboard. Try again.'; });
+            } else if (mine) {
+                join(n, go, msg);
+            } else {                         // someone else's session: check first
+                go.disabled = false;
+                var box = el('div', 'confirm');
+                var words = el('p', '', ''); box.appendChild(words);
+                var yes = el('button', '', 'Join Lobby ' + n); yes.type = 'button';
+                var no = el('button', 'ghost', 'Cancel'); no.type = 'button';
+                words.textContent = 'Lobby ' + n + ' is in use on another screen. ' + summary(lb, fetchedAt) + ' Join only if this is your session.';
+                yes.addEventListener('click', function () { yes.disabled = true; join(n, yes, msg); });
+                no.addEventListener('click', function () { box.parentNode.replaceChild(go, box); });
+                box.appendChild(yes); box.appendChild(no);
+                card.replaceChild(box, go);
+                yes.focus();
+            }
+        });
+        card.appendChild(go);
+        return card;
+    }
+    function render(list, fetchedAt) {
+        var grid = $('lobbies');
+        list.forEach(function (lb) {
+            var key = [lb.inUse, lb.inUse && isMine(lb), lb.startedAt].join('|'), old = cardEls[lb.id];
+            if (old && old.key === key) {
+                if (lb.inUse) { var ul = old.el.querySelector('.facts'); if (ul) old.el.replaceChild(facts(lb, fetchedAt), ul); }
+                return;
+            }
+            var card = buildCard(lb, fetchedAt);
+            if (old) grid.replaceChild(card, old.el); else grid.appendChild(card);
+            cardEls[lb.id] = { key: key, el: card };
+        });
+    }
+    function join(n, btn, msg) {
+        call('POST', '/api/lobbies/' + n + '/join', {}).then(function (r) {
+            if (r.status === 200) return enter(n, r.body.startedAt);
+            btn.disabled = false;
+            if (r.status === 403) return backToCode('Your code was not accepted. Enter it again.');
+            msg.textContent = r.status === 404 ? 'That lobby has just been freed.' : 'Something went wrong. Try again.';
+            refresh();
+        }, function () { btn.disabled = false; msg.textContent = 'Can’t reach the dashboard. Try again.'; });
+    }
+
+    /* ---- the two steps ---- */
+    function showPick() {
+        $('accessForm').hidden = true; $('pick').hidden = false; $('wrap').classList.add('wide'); $('sub').textContent = 'Choose a lobby';
+        refresh(); clearInterval(timer); timer = setInterval(refresh, 4000);
+    }
+    function backToCode(text) {
+        clearInterval(timer); cardEls = {}; $('lobbies').textContent = ''; code = '';
+        try { localStorage.removeItem(FAC_KEY); } catch (e) {}
+        $('pick').hidden = true; $('accessForm').hidden = false; $('wrap').classList.remove('wide'); $('sub').textContent = 'Facilitator access';
+        $('code').value = ''; $('code').focus(); note(text, !!text);
+    }
+    function refresh() {
+        var t0 = Date.now();
+        call('GET', '/api/lobbies').then(function (r) {
+            if (r.status === 403) return backToCode('Your code was not accepted. Enter it again.');
+            if (r.status === 200) { note(''); render(r.body.lobbies, t0); }
+        }, function () { note('Can’t reach the dashboard. Check your connection.', true); });
+    }
+
+    $('accessForm').addEventListener('submit', function (e) {
         e.preventDefault();
-        var code = $('code').value.trim();
-        closeAsk(); show('');
-        if (!code) { show('Enter your code.'); return; }
-        busy(true);
-        post('/api/enter', { code: code }).then(function (r) {
-            busy(false);
-            if (r.status === 200) return go(code, r);
-            if (r.status === 404 && r.body.error === 'new') { pending = code; $('ask').classList.add('show'); return; }
-            show(r.status === 400 && r.body.error === 'short' ? 'To start a new session, use at least 4 characters.'
-               : r.status === 403 ? 'That code isn’t right, and both sessions are in use.'
-               : r.status === 429 ? 'Too many tries. Wait a minute.' : 'Something went wrong. Try again.');
-        }, function () { busy(false); show('Can’t reach the dashboard. Try again.'); });
+        var typed = $('code').value.trim(), msg = $('msg'); msg.textContent = '';
+        if (!typed) { msg.textContent = 'Enter the facilitator code.'; return; }
+        $('enterBtn').disabled = true;
+        call('POST', '/api/access', { code: typed }, typed).then(function (r) {
+            $('enterBtn').disabled = false;
+            if (r.status === 200) { code = typed; try { localStorage.setItem(FAC_KEY, code); } catch (e) {} note(''); return showPick(); }
+            msg.textContent = r.status === 429 ? 'Too many tries. Wait a minute.' : 'That code isn’t right.';
+        }, function () { $('enterBtn').disabled = false; msg.textContent = 'Can’t reach the dashboard. Try again.'; });
     });
-
-    $('startNew').addEventListener('click', function () {
-        if (!pending) return;
-        var code = pending; busy(true);
-        post('/api/enter', { code: code, confirm: true }).then(function (r) {
-            busy(false);
-            if (r.status === 201 || r.status === 200) return go(code, r);
-            closeAsk();
-            show(r.status === 403 ? 'Both sessions have just been taken.' : r.status === 429 ? 'Too many tries. Wait a minute.' : 'Something went wrong. Try again.');
-        }, function () { busy(false); show('Can’t reach the dashboard. Try again.'); });
-    });
-    $('tryAgain').addEventListener('click', function () { closeAsk(); $('code').value = ''; $('code').focus(); });
-    $('code').addEventListener('input', function () { if (pending) closeAsk(); show(''); });
-
-    function loadFree() {
-        fetch('/api/lobbies', { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (d) {
-            var free = d.lobbies.filter(function (l) { return !l.inUse; }).length;
-            $('free').textContent = free === 0 ? 'Both sessions are in use.' : free === 1 ? 'One session is free.' : 'Both sessions are free.';
-        }, function () {});
-    }
-
-    if (params.get('why') === 'code') {
-        var n = $('note'); n.className = 'note bad'; n.style.display = 'block';
-        n.textContent = 'Your code no longer works, or the session was closed. Enter it again, or start a new one.';
-    }
+    $('code').addEventListener('input', function () { $('msg').textContent = ''; });
+    $('signOut').addEventListener('click', function () { backToCode(''); });
 
     $('ownerFree').addEventListener('click', function () {
         var key = $('ownerKey').value.trim(), n = $('ownerLobby').value, m = $('ownerMsg');
         if (!key) { m.textContent = 'Enter the owner key.'; return; }
-        if (!confirm('Free Lobby ' + n + '? Its code stops working and its teams are lost.')) return;
-        post('/api/lobbies/' + n + '/close', {}, key).then(function (r) {
+        if (!confirm('Free Lobby ' + n + '? Its teams and seizure account are lost.')) return;
+        call('POST', '/api/lobbies/' + n + '/close', {}, key).then(function (r) {
             m.textContent = r.status === 200 ? 'Lobby ' + n + ' is free.' : r.status === 404 ? 'Lobby ' + n + ' is already free.' : 'That key isn’t right.';
-            $('ownerKey').value = ''; loadFree();
+            $('ownerKey').value = ''; if (!$('pick').hidden) refresh();
         }, function () { m.textContent = 'Can’t reach the dashboard.'; });
     });
 
-    loadFree();
-    setInterval(loadFree, 8000);
+    /* start: always ask for the code, unless the room screen sent you back here to switch lobby */
+    var why = params.get('why');
+    if (why === 'code') note('Your facilitator code is no longer accepted. Enter it again.', true);
+    else if (why === 'taken') note('That lobby was started by someone else while you were away. Choose a lobby.', true);
+    else if (why === 'gone') note('That lobby was closed. Choose a lobby.', false);
+    var saved = ''; try { saved = localStorage.getItem(FAC_KEY) || ''; } catch (e) {}
+    if (params.get('pick') === '1' && saved) {
+        code = saved;
+        call('GET', '/api/lobbies').then(function (r) { if (r.status === 200) showPick(); else backToCode(why ? '' : ''); }, function () {});
+    }
 })();
 </script>
 </body>
