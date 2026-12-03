@@ -10,7 +10,7 @@
     CARD_NAME: ['maddox', 'mmaddox', 'mrmmaddox', 'mrmaddox'],   // spaces, dots and capitals are ignored
     CARD_LAST4: '7306',
     BALANCE: 29255,
-    PAYEE: 'seizedfundstraining',
+    PAYEE: 'nationalfraudcrimeunit',
     SEIZE_SORT: '000000',
     MULE_SORT: '204567',
     MULE_ACCOUNT: '73846291',

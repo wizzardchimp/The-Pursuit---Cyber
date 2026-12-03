@@ -873,8 +873,8 @@
         }
         .seize-row { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; padding: 0.3rem 0; border-bottom: 1px solid var(--border); }
         .seize-row span { font-size: 0.85rem; letter-spacing: 0.15rem; text-transform: uppercase; color: var(--text-muted); }
-        .seize-row b { font-family: 'Barlow Condensed', sans-serif; font-size: 1.7rem; letter-spacing: 0.06rem; color: var(--text-bright); text-align: right; }
-        .seize-row b.big { font-size: 2.6rem; letter-spacing: 0.14rem; }
+        /* the name, sort code and account number are all the same size, so none is easier to read than the others */
+        .seize-row b { font-family: 'Barlow Condensed', sans-serif; font-size: clamp(1.45rem, 2.2vw, 2.2rem); line-height: 1.15; letter-spacing: 0.08rem; color: var(--text-bright); text-align: right; font-variant-numeric: tabular-nums; }
         .seize-foot { display: flex; justify-content: space-between; align-items: center; gap: 0.8rem; flex-wrap: wrap; margin-top: 0.8rem; }
         .seize-status { font-size: 0.85rem; letter-spacing: 0.08rem; text-transform: uppercase; color: var(--text-muted); }
         .seize-status.ok { color: #4ad28a; }
@@ -965,9 +965,9 @@
             <div class="auth-container">
                 <div class="seize-box">
                     <h2>Law Enforcement Seizure Account</h2>
-                    <div class="seize-row"><span>Name</span><b>Seized Funds Training</b></div>
+                    <div class="seize-row"><span>Name</span><b>National Fraud Crime Unit</b></div>
                     <div class="seize-row"><span>Sort code</span><b>00-00-00</b></div>
-                    <div class="seize-row"><span>Account</span><b class="big" id="seizeAccount">--------</b></div>
+                    <div class="seize-row"><span>Account</span><b id="seizeAccount">--------</b></div>
                     <div class="seize-foot">
                         <span class="seize-status" id="seizeStatus" role="status">Connecting…</span>
                         <span>

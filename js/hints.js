@@ -75,7 +75,7 @@
       "The best evidence shows who was told to pay, and the story used to make them pay."
     ]},
     admin4: { title: 'Seize the funds', hints: [
-      "The seizure account is on the room screen.",
+      "The receiving account (name, sort code and number) is on the room screen. Copy all three exactly.",
       "The amount is the full CashGrab balance on the hub's main page.",
       "Your reference is your team name. Press and hold the button until the bar fills."
     ]},
